@@ -1,0 +1,135 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { birthdayConfig } from "@/data/birthdayConfig";
+
+type Props = { images: readonly string[] };
+const featuredPhoto = "/portrait-garden.png";
+
+export default function BirthdayHome({ images }: Props) {
+  const [selectedPhoto, setSelectedPhoto] = useState<number | null>(null);
+  const [memoryPhotos, setMemoryPhotos] = useState<string[]>([]);
+  const galleryPhotos = [...new Set([...images, ...memoryPhotos])];
+  const allPhotos = [featuredPhoto, ...galleryPhotos];
+
+  useEffect(() => {
+    let active = true;
+    const loadUploadedPhotos = async () => {
+      try {
+        const response = await fetch("/api/memories", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active && Array.isArray(data.memories)) {
+          setMemoryPhotos(data.memories
+            .map((memory: { imageUrl?: unknown }) => memory.imageUrl)
+            .filter((url: unknown): url is string => typeof url === "string" && /^https?:\/\//.test(url)));
+        }
+      } catch {
+        // The local photo album works even when the upload service is unavailable.
+      }
+    };
+    loadUploadedPhotos();
+    window.addEventListener("focus", loadUploadedPhotos);
+    return () => { active = false; window.removeEventListener("focus", loadUploadedPhotos); };
+  }, []);
+
+  useEffect(() => {
+    if (selectedPhoto === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedPhoto(null);
+      if (event.key === "ArrowRight") setSelectedPhoto((index) => ((index ?? 0) + 1) % allPhotos.length);
+      if (event.key === "ArrowLeft") setSelectedPhoto((index) => ((index ?? 0) - 1 + allPhotos.length) % allPhotos.length);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedPhoto, allPhotos.length]);
+
+  return (
+    <div className="experience-home">
+      <section className="garden-hero" aria-labelledby="birthday-title">
+        <div className="garden-hero__inner">
+          <div className="garden-hero__copy">
+            <p className="garden-kicker">A little world made for you</p>
+            <h1 id="birthday-title" className="garden-hero__title">
+              Happy birthday,<br /><em>Sharmila.</em>
+            </h1>
+            <p className="garden-hero__description">{birthdayConfig.person.intro}</p>
+            <div className="garden-hero__actions">
+              <a href="#photographs" className="garden-button garden-button--light">Explore the photographs <ArrowDown size={18} aria-hidden="true" /></a>
+              <Link href="/letter" className="garden-text-link garden-text-link--light">Read your letter <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            </div>
+          </div>
+          <div className="garden-hero__visual">
+            <button type="button" onClick={() => setSelectedPhoto(0)} aria-label="Open Sharmila's garden portrait" className="garden-hero__portrait">
+              <Image src={featuredPhoto} alt="Sharmila standing in front of leafy plants at night" fill priority sizes="(max-width: 800px) 90vw, 40vw" className="garden-hero__photo" />
+              <span className="garden-hero__photo-corner"><ArrowUpRight size={19} /></span>
+            </button>
+            <p className="garden-hero__caption">One familiar smile. A hundred stories around it.</p>
+          </div>
+        </div>
+        <div className="garden-hero__bottom">
+          <span>Made of moments, music, and good wishes</span>
+          <a href="#photographs">Scroll to explore <ArrowDown size={15} aria-hidden="true" /></a>
+        </div>
+      </section>
+
+      <section className="garden-note" aria-labelledby="garden-note-title">
+        <div className="garden-note__mark" aria-hidden="true">✳</div>
+        <div className="garden-note__copy">
+          <h2 id="garden-note-title">Some days are worth keeping close.</h2>
+          <p>Here are a few photographs, a letter, and one small birthday surprise. Take your time and wander through.</p>
+        </div>
+        <span className="garden-note__signature">For Sharmila, with care.</span>
+      </section>
+
+      <section id="photographs" className="garden-gallery" aria-labelledby="photographs-title">
+        <div className="garden-gallery__header">
+          <div>
+            <p className="garden-kicker garden-kicker--dark">The photo album</p>
+            <h2 id="photographs-title">The little things we remember.</h2>
+          </div>
+          <Link className="garden-text-link" href="/memories">Visit the memory room <ArrowUpRight size={18} aria-hidden="true" /></Link>
+        </div>
+        <div className="garden-gallery__grid">
+          {galleryPhotos.map((src, index) => (
+            <button type="button" className="garden-gallery__item" key={src} onClick={() => setSelectedPhoto(index + 1)} aria-label={"Open birthday photograph " + (index + 1)}>
+              <Image src={src} alt={"A photograph from Sharmila's birthday album, number " + (index + 1)} fill unoptimized={src.startsWith("http")} sizes="(max-width: 650px) 45vw, (max-width: 1100px) 30vw, 23vw" />
+            </button>
+          ))}
+        </div>
+        <div className="garden-gallery__footer">
+          <span>{galleryPhotos.length} photographs in this collection</span>
+          <Link href="/memories">See the memories <ArrowRight size={18} aria-hidden="true" /></Link>
+        </div>
+      </section>
+
+      <section className="garden-paths" aria-labelledby="garden-paths-title">
+        <div className="garden-paths__intro">
+          <p className="garden-kicker">Keep exploring</p>
+          <h2 id="garden-paths-title">There is more waiting for you.</h2>
+        </div>
+        <div className="garden-paths__list">
+          <Link href="/letter"><span>A few words</span><strong>Read the letter</strong><ArrowUpRight size={24} aria-hidden="true" /></Link>
+          <Link href="/surprise"><span>A little ritual</span><strong>Make a wish</strong><ArrowUpRight size={24} aria-hidden="true" /></Link>
+          <Link href="/blog"><span>Stories to keep</span><strong>Open the journal</strong><ArrowUpRight size={24} aria-hidden="true" /></Link>
+        </div>
+      </section>
+      <footer className="garden-footer">Happy Birthday, Sharmila <span aria-hidden="true">✳</span> Made with care</footer>
+
+      {selectedPhoto !== null && allPhotos[selectedPhoto] && (
+        <div className="garden-lightbox" role="dialog" aria-modal="true" aria-label="Photograph viewer" onClick={() => setSelectedPhoto(null)}>
+          <button type="button" className="garden-lightbox__close" onClick={() => setSelectedPhoto(null)} aria-label="Close photograph"><X size={21} /></button>
+          <button type="button" className="garden-lightbox__previous" onClick={(event) => { event.stopPropagation(); setSelectedPhoto((selectedPhoto - 1 + allPhotos.length) % allPhotos.length); }} aria-label="Previous photograph">‹</button>
+          <div className="garden-lightbox__image" onClick={(event) => event.stopPropagation()}>
+            <Image src={allPhotos[selectedPhoto]} alt={"Birthday photograph " + (selectedPhoto + 1)} fill unoptimized={allPhotos[selectedPhoto].startsWith("http")} sizes="90vw" />
+          </div>
+          <button type="button" className="garden-lightbox__next" onClick={(event) => { event.stopPropagation(); setSelectedPhoto((selectedPhoto + 1) % allPhotos.length); }} aria-label="Next photograph">›</button>
+          <p className="garden-lightbox__count">{selectedPhoto + 1} / {allPhotos.length}</p>
+        </div>
+      )}
+    </div>
+  );
+}

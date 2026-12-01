@@ -4,25 +4,25 @@
   --font-display: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
   --font-handwriting: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
   --font-sans: var(--font-nunito), "Nunito Sans", sans-serif;
-  --color-mist: #FFF0E9;
-  --color-ink: #38252E;
-  --color-rose: #E98591;
-  --color-berry: #8B294B;
-  --color-sage: #C9D8C5;
-  --color-ochre: #C28B4D;
+  --color-mist: #fff3f1;
+  --color-ink: #3d2433;
+  --color-rose: #B86B88;
+  --color-berry: #8c3d61;
+  --color-sage: #cba9b5;
+  --color-ochre: #B97437;
 
   /* Legacy semantic names used across the existing pages. */
-  --color-mypink: #8B294B;
-  --color-warm-cream: #FFF0E9;
-  --color-soft-pink: #F2A9B8;
-  --color-lavender: #B7A6D8;
-  --color-gold: #E9B85E;
+  --color-mypink: #8c3d61;
+  --color-warm-cream: #fff3f1;
+  --color-soft-pink: #cba9b5;
+  --color-lavender: #e3cfd6;
+  --color-gold: #DDA35F;
 }
 
 :root {
   color-scheme: light;
-  --background: #FFF0E9;
-  --foreground: #38252E;
+  --background: #fff3f1;
+  --foreground: #3d2433;
 }
 
 html, body {
@@ -35,34 +35,20 @@ html, body {
 body {
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(ellipse at 8% 4%, rgba(255, 198, 185, 0.55), transparent 34rem),
-    radial-gradient(ellipse at 92% 22%, rgba(244, 181, 196, 0.38), transparent 31rem),
-    radial-gradient(ellipse at 55% 88%, rgba(250, 213, 162, 0.30), transparent 35rem),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-nunito), "Nunito Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.42;
-  background-image: radial-gradient(rgba(139, 41, 75, 0.14) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: linear-gradient(to bottom, black, transparent 78%);
-}
+body::before { content: none; }
 .font-display { font-family: var(--font-bodoni), "Bodoni Moda", Georgia, serif; font-weight: 600; }
-::selection { background: #E98591; color: #38252E; }
-:focus-visible { outline: 2px solid #8B294B; outline-offset: 3px; }
+::selection { background: #DDA35F; color: #3d2433; }
+:focus-visible { outline: 2px solid #D88652; outline-offset: 3px; }
 ::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #FFF0E9; }
-::-webkit-scrollbar-thumb { background: #D58B99; border: 2px solid #FFF0E9; border-radius: 8px; }
+::-webkit-scrollbar-track { background: #fff3f1; }
+::-webkit-scrollbar-thumb { background: #6a384a; border: 2px solid #fff3f1; border-radius: 8px; }
 
 @keyframes birthday-drift {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
@@ -91,67 +77,9 @@ body::before {
 }
 
 
-/* Nandhuuuu companion: gentle, low-amplitude motion keeps movement calm. */
+/* Limb motion comes from the mascot's frame sequences. */
 .chibi-pet-sprite {
   position: relative;
   width: 100%;
-  transform-origin: 50% 88%;
-  will-change: transform;
-  transition: filter 220ms ease;
-}
-.chibi-pet-sprite img { transform-origin: center; }
-.chibi-pet-idle { animation: chibi-breathe 3.2s ease-in-out infinite; }
-.chibi-pet-walking, .chibi-pet-following { animation: chibi-walk 420ms ease-in-out infinite; }
-.chibi-pet-curious { animation: chibi-curious 2.2s ease-in-out both; }
-.chibi-pet-jumping { animation: chibi-jump 760ms cubic-bezier(.2,.75,.25,1) both; }
-.chibi-pet-sitting { animation: chibi-sit 650ms ease-in-out both; }
-.chibi-pet-sleeping { animation: chibi-sleep 2.8s ease-in-out infinite; }
-.chibi-pet-dragging { animation: none; }
-.chibi-pet-zzz {
-  position: absolute; z-index: 30; top: 5%; right: 2%;
-  color: #8B294B; font-size: 13px; font-weight: 900; letter-spacing: 2px;
-  text-shadow: 0 1px 5px #FFF9F4;
-  animation: chibi-zzz 2.2s ease-in-out infinite;
-}
-.chibi-pet-thought {
-  position: absolute; z-index: 30; top: 15%; right: 2%;
-  display: grid; width: 20px; height: 20px; place-items: center;
-  border-radius: 50%; background: #FFF9F4; color: #8B294B;
-  font-size: 12px; font-weight: 900; box-shadow: 0 2px 8px #59313F22;
-}
-@keyframes chibi-breathe {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3px) scale(1.012, 1.018); }
-}
-@keyframes chibi-walk {
-  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
-  50% { transform: translateY(-3px) rotate(0.6deg); }
-}
-@keyframes chibi-curious {
-  0%, 100% { transform: rotate(0) translateY(0); }
-  35% { transform: rotate(4deg) translateY(-3px); }
-  70% { transform: rotate(-3deg) translateY(-1px); }
-}
-@keyframes chibi-jump {
-  0% { transform: translateY(0) scale(1); }
-  28% { transform: translateY(-24px) scale(1.025, .98); }
-  55% { transform: translateY(-30px) scale(.99, 1.02); }
-  82% { transform: translateY(1px) scale(1.025, .98); }
-  100% { transform: translateY(0) scale(1); }
-}
-@keyframes chibi-sit {
-  0%, 100% { transform: translateY(0) scale(1); }
-  45%, 65% { transform: translateY(5px) scale(1.025, .94); }
-}
-@keyframes chibi-sleep {
-  0%, 100% { transform: rotate(0) translateY(1px) scale(1); }
-  50% { transform: rotate(-4deg) translateY(4px) scale(.99); }
-}
-@keyframes chibi-zzz {
-  0% { opacity: 0; transform: translate(0, 8px) scale(.8); }
-  35% { opacity: 1; }
-  100% { opacity: 0; transform: translate(9px, -18px) scale(1.1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chibi-pet-sprite, .chibi-pet-zzz { animation: none !important; }
+  isolation: isolate;
 }

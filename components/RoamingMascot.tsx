@@ -1,19 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { birthdayConfig } from "@/data/birthdayConfig";
-import sharmilaMascotSrc from "@/data/sharmilaMascot";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, X, SlidersHorizontal } from "lucide-react";
+import MascotSprite from "./MascotSprite";
+import type { PetState } from "@/lib/mascotAnimation";
 
-type PetState = "idle" | "walking" | "curious" | "following" | "jumping" | "sitting" | "sleeping" | "dragging";
 type Point = { x: number; y: number };
 
 const PET_WIDTH = 116;
-const PET_HEIGHT = 226;
+const PET_HEIGHT = 164;
 const EDGE_GAP = 8;
-const SPEED = 112;
+const WALK_SPEED = 70;
+const RUN_SPEED = 155;
 const ARRIVAL_DISTANCE = 5;
 const CURSOR_RADIUS = 190;
 const INACTIVITY_BEFORE_SLEEP = 90_000;
@@ -24,18 +25,21 @@ const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export default function RoamingMascot() {
   const [messageText, setMessageText] = useState<string | null>(null);
   const [messageIndex, setMessageIndex] = useState(0);
+  const [hintPlacement, setHintPlacement] = useState({ left: 0, top: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPlacement, setMenuPlacement] = useState({ left: 0, top: 0 });
   const [roamingPaused, setRoamingPaused] = useState(false);
   const introShownRef = useRef(false);
   const pathname = usePathname();
-  const [petState, setPetState] = useState<PetState>("idle");
+  const [petMotion, setPetMotion] = useState<{ state: PetState; version: number }>({ state: "idle", version: 0 });
+  const petState = petMotion.state;
   const [facingLeft, setFacingLeft] = useState(false);
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [cursorNear, setCursorNear] = useState(false);
-  const [poseImageFailed, setPoseImageFailed] = useState(false);
 
   const petRef = useRef<HTMLDivElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef<Point>({ x: 0, y: 0 });
   const destinationRef = useRef<Point>({ x: 0, y: 0 });
   const cursorRef = useRef<Point | null>(null);
@@ -44,7 +48,6 @@ export default function RoamingMascot() {
   const dragOffsetRef = useRef<Point>({ x: 0, y: 0 });
   const pointerStartRef = useRef<Point | null>(null);
   const didDragRef = useRef(false);
-  const suppressClickRef = useRef(false);
   const lastFrameRef = useRef(0);
   const stateDeadlineRef = useRef(0);
   const nextDecisionRef = useRef(0);
@@ -52,6 +55,12 @@ export default function RoamingMascot() {
   const lastCursorReactionRef = useRef(0);
   const followDeadlineRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const pointerOverRef = useRef(false);
+  const menuOpenRef = useRef(false);
+  const hintOpenRef = useRef(false);
+  const travellingRef = useRef(false);
+  const roamingPausedRef = useRef(false);
+  const reducedMotionRef = useRef(false);
   const reducedMotion = useReducedMotion();
   const mascot = birthdayConfig.mascot;
   const pageHints = pathname.startsWith("/memories")
@@ -65,23 +74,31 @@ export default function RoamingMascot() {
           : pathname === "/"
             ? ["We are on the Home page. Start with the birthday highlights and photos.", "Use the navigation to visit Memories, Letter, Surprise, or Blog.", "Scroll through this page to explore the birthday collection."]
             : ["I can help you explore this page. Check its headings and buttons for the available actions."];
-  const introMessage = "Hi! I’m Nandhuuuu, your little website companion. Tap me for hints about the page you’re visiting. Right-click me to control what I do!";
-  const poseImage = ({ idle: "idle", walking: "walking", curious: "curious", following: "following", jumping: "jumping", sitting: "sitting", sleeping: "sleeping", dragging: "idle" } as const)[petState];
-
-  useEffect(() => { setPoseImageFailed(false); }, [poseImage]);
+  const introMessage = "Hi! I’m Nandhuuuu, your little website companion. Tap me for another hint, or use my action button to play.";
 
   const setState = useCallback((next: PetState, duration = 0) => {
     stateRef.current = next;
-    setPetState(next);
+    setPetMotion((current) => ({ state: next, version: current.version + 1 }));
     stateDeadlineRef.current = duration > 0 ? performance.now() + duration : 0;
   }, []);
+
+  useEffect(() => {
+    roamingPausedRef.current = roamingPaused;
+  }, [roamingPaused]);
+  useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
+  useEffect(() => { hintOpenRef.current = messageText !== null; }, [messageText]);
+  useEffect(() => { reducedMotionRef.current = Boolean(reducedMotion); }, [reducedMotion]);
+
 
   const bounds = useCallback(() => {
     const width = petRef.current?.offsetWidth || PET_WIDTH;
     const height = petRef.current?.offsetHeight || PET_HEIGHT;
+    const maxY = Math.max(EDGE_GAP, window.innerHeight - height - EDGE_GAP);
+    const navigationBottom = document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0;
     return {
       maxX: Math.max(EDGE_GAP, window.innerWidth - width - EDGE_GAP),
-      maxY: Math.max(EDGE_GAP, window.innerHeight - height - EDGE_GAP),
+      minY: Math.min(maxY, navigationBottom + EDGE_GAP),
+      maxY,
     };
   }, []);
 
@@ -89,7 +106,7 @@ export default function RoamingMascot() {
     const limit = bounds();
     return {
       x: Math.min(Math.max(point.x, EDGE_GAP), limit.maxX),
-      y: Math.min(Math.max(point.y, EDGE_GAP), limit.maxY),
+      y: Math.min(Math.max(point.y, limit.minY), limit.maxY),
     };
   }, [bounds]);
 
@@ -99,7 +116,32 @@ export default function RoamingMascot() {
     petRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }, []);
 
-  const chooseDestination = useCallback((near?: Point) => {
+  useLayoutEffect(() => {
+    if (messageText === null) return;
+    const placeHint = () => {
+      if (!petRef.current || !hintRef.current) return;
+      let pet = petRef.current.getBoundingClientRect();
+      const hint = { width: hintRef.current.offsetWidth, height: hintRef.current.offsetHeight };
+      const gap = 12;
+      const requiredTop = Math.min(hint.height + gap * 2, window.innerHeight - pet.height - gap);
+      if (pet.top < requiredTop) {
+        positionRef.current = { ...positionRef.current, y: requiredTop };
+        renderPosition();
+        pet = petRef.current.getBoundingClientRect();
+      }
+      const left = Math.min(Math.max(pet.left + pet.width / 2 - hint.width / 2, gap), window.innerWidth - hint.width - gap);
+      const preferredTop = pet.top - hint.height - gap;
+      const top = Math.min(Math.max(preferredTop, gap), window.innerHeight - hint.height - gap);
+      setHintPlacement({ left: left - pet.left, top: top - pet.top });
+    };
+    placeHint();
+    window.addEventListener("resize", placeHint);
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setMessageText(null); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => { window.removeEventListener("resize", placeHint); window.removeEventListener("keydown", onKeyDown); };
+  }, [messageText, renderPosition]);
+
+  const chooseDestination = useCallback((near?: Point, running = false) => {
     const limit = bounds();
     const current = positionRef.current;
     let next: Point;
@@ -116,12 +158,15 @@ export default function RoamingMascot() {
       };
     }
     destinationRef.current = clampPoint(next);
+    if (!near && distance(current, destinationRef.current) < 70) {
+      destinationRef.current = clampPoint({ x: current.x + (current.x > limit.maxX / 2 ? -160 : 160), y: current.y });
+    }
     const dx = destinationRef.current.x - current.x;
     if (Math.abs(dx) > 2) {
       facingLeftRef.current = dx < 0;
       setFacingLeft(dx < 0);
     }
-    setState(near ? "following" : "walking");
+    setState(near ? "following" : running ? "running" : "walking");
     followDeadlineRef.current = near ? performance.now() + 5_000 : 0;
   }, [bounds, clampPoint, setState]);
 
@@ -171,23 +216,24 @@ export default function RoamingMascot() {
       const dt = Math.min((now - previous) / 1000, 0.05);
       lastFrameRef.current = now;
 
-      if (roamingPaused) {
+      travellingRef.current = false;
+      if (roamingPausedRef.current || pointerOverRef.current || menuOpenRef.current || hintOpenRef.current || reducedMotionRef.current) {
         rafRef.current = requestAnimationFrame(tick);
         return;
       }
 
       const currentState = stateRef.current;
-      if (currentState !== "dragging" && currentState !== "jumping" && currentState !== "sleeping" && currentState !== "sitting") {
+      if (currentState === "idle") {
         const cursor = cursorRef.current;
         const petCenter = { x: positionRef.current.x + PET_WIDTH / 2, y: positionRef.current.y + PET_HEIGHT / 2 };
         const cursorDistance = cursor ? distance(petCenter, cursor) : Infinity;
 
-        if (cursorDistance < CURSOR_RADIUS && now - lastCursorReactionRef.current > 2_500 && currentState !== "following") {
+        if (cursorDistance < CURSOR_RADIUS && now - lastCursorReactionRef.current > 2_500) {
           lastCursorReactionRef.current = now;
           setCursorNear(true);
           if (Math.random() < 0.28 && cursor) {
             chooseDestination({ x: cursor.x - PET_WIDTH / 2, y: cursor.y - PET_HEIGHT / 2 });
-          } else if (currentState !== "walking") {
+          } else {
             setState("curious", 2_200);
           }
         } else if (cursorDistance >= CURSOR_RADIUS) {
@@ -195,17 +241,29 @@ export default function RoamingMascot() {
         }
       }
 
-      if (stateRef.current === "walking" || stateRef.current === "following") {
+      if (stateRef.current === "walking" || stateRef.current === "running" || stateRef.current === "following") {
+        if (stateRef.current === "following" && cursorRef.current) {
+          destinationRef.current = clampPoint({
+            x: cursorRef.current.x - PET_WIDTH / 2,
+            y: cursorRef.current.y - PET_HEIGHT / 2,
+          });
+        }
         const destination = destinationRef.current;
         const current = positionRef.current;
         const remaining = distance(current, destination);
         if (remaining <= ARRIVAL_DISTANCE || (stateRef.current === "following" && now > followDeadlineRef.current)) {
-          positionRef.current = destination;
+          if (remaining <= ARRIVAL_DISTANCE) positionRef.current = destination;
           renderPosition();
           setState("idle");
           nextDecisionRef.current = now + randomBetween(2_000, 5_500);
         } else {
-          const step = Math.min(remaining, SPEED * dt);
+          const speed = stateRef.current === "walking" ? WALK_SPEED : RUN_SPEED;
+          const step = Math.min(remaining, speed * dt);
+          travellingRef.current = true;
+          if (Math.abs(destination.x - current.x) > 2 && facingLeftRef.current !== (destination.x < current.x)) {
+            facingLeftRef.current = destination.x < current.x;
+            setFacingLeft(facingLeftRef.current);
+          }
           positionRef.current = clampPoint({
             x: current.x + ((destination.x - current.x) / remaining) * step,
             y: current.y + ((destination.y - current.y) / remaining) * step,
@@ -225,13 +283,16 @@ export default function RoamingMascot() {
       }
 
       if (stateRef.current === "sitting" && stateDeadlineRef.current && now >= stateDeadlineRef.current) {
-        setState("idle");
-        nextDecisionRef.current = now + randomBetween(1_500, 3_500);
+        setState("rising", 850);
       }
 
       if (stateRef.current === "sleeping" && stateDeadlineRef.current && now >= stateDeadlineRef.current) {
+        setState("waking", 1600);
+      }
+
+      if ((stateRef.current === "waking" || stateRef.current === "rising") && stateDeadlineRef.current && now >= stateDeadlineRef.current) {
         setState("idle");
-        nextDecisionRef.current = now + 1_500;
+        nextDecisionRef.current = now + 1500;
       }
 
       if (stateRef.current === "idle" && now >= nextDecisionRef.current) {
@@ -269,7 +330,7 @@ export default function RoamingMascot() {
       window.removeEventListener("pointerdown", onActivity);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [mascot.enabled, clampPoint, chooseDestination, renderPosition, setState, reducedMotion, roamingPaused]);
+  }, [mascot.enabled, clampPoint, chooseDestination, renderPosition, setState]);
 
   const moveDraggedPet = useCallback((clientX: number, clientY: number) => {
     positionRef.current = clampPoint({
@@ -283,14 +344,18 @@ export default function RoamingMascot() {
     if (!dragging) return;
     const move = (event: PointerEvent) => {
       if (!pointerStartRef.current) return;
-      if (distance(pointerStartRef.current, { x: event.clientX, y: event.clientY }) > 5) didDragRef.current = true;
-      moveDraggedPet(event.clientX, event.clientY);
+      if (!didDragRef.current && distance(pointerStartRef.current, { x: event.clientX, y: event.clientY }) > 5) {
+        didDragRef.current = true;
+        setState("dragging");
+      }
+      if (didDragRef.current) moveDraggedPet(event.clientX, event.clientY);
     };
     const stop = () => {
       setDragging(false);
-      setState("idle");
-      nextDecisionRef.current = performance.now() + randomBetween(900, 1_800);
-      if (didDragRef.current) suppressClickRef.current = true;
+      if (didDragRef.current) {
+        setState("idle");
+        nextDecisionRef.current = performance.now() + randomBetween(900, 1_800);
+      }
       pointerStartRef.current = null;
       document.body.style.userSelect = "";
     };
@@ -309,78 +374,107 @@ export default function RoamingMascot() {
   if (!mascot.enabled) return null;
 
   const showNextHint = () => {
+    setMenuOpen(false);
     if (!introShownRef.current) {
       introShownRef.current = true;
-      setMessageText(introMessage);
+      setMessageText(`${introMessage}\n\n${pageHints[0]}`);
       return;
     }
     setMessageText(pageHints[messageIndex % pageHints.length]);
     setMessageIndex((index) => (index + 1) % pageHints.length);
   };
+  const togglePetMenu = () => {
+    if (!menuOpen && petRef.current) {
+      const rect = petRef.current.getBoundingClientRect();
+      const menuWidth = 160;
+      const menuHeight = 340;
+      const gap = 8;
+      const availableLeft = rect.left >= menuWidth + gap;
+      const availableRight = window.innerWidth - rect.right >= menuWidth + gap;
+      const left = availableLeft
+        ? rect.left - menuWidth - gap
+        : availableRight
+          ? rect.right + gap
+          : Math.min(Math.max(rect.right + gap, gap), window.innerWidth - menuWidth - gap);
+      const top = Math.min(Math.max(rect.top + 16, gap), window.innerHeight - menuHeight - gap);
+      setMenuPlacement({ left: left - rect.left, top: top - rect.top });
+    }
+    setMenuOpen((open) => !open);
+  };
   const openPetMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    setMenuOpen((open) => !open);
+    togglePetMenu();
   };
-  const runPetAction = (action: "pause" | "follow" | "walk" | "sit" | "sleep" | "jump" | "wake") => {
+  const runPetAction = (action: "pause" | "follow" | "walk" | "run" | "sit" | "sleep" | "jump" | "wake") => {
     setMenuOpen(false);
+    setMessageText(null);
+    menuOpenRef.current = false;
+    pointerOverRef.current = false;
     if (action === "pause") {
-      setRoamingPaused((paused) => !paused);
-      setState("idle");
+      const nextPaused = !roamingPaused;
+      setRoamingPaused(nextPaused);
+      setState(nextPaused ? "sitting" : "rising", nextPaused ? 0 : 850);
       return;
     }
     setRoamingPaused(false);
     if (action === "follow") {
-      const cursor = cursorRef.current;
-      if (cursor) chooseDestination({ x: cursor.x - PET_WIDTH / 2, y: cursor.y - PET_HEIGHT / 2 });
-      else setState("curious", 2200);
+      const cursor = cursorRef.current ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      chooseDestination({ x: cursor.x - PET_WIDTH / 2, y: cursor.y - PET_HEIGHT / 2 });
     }
     if (action === "walk") chooseDestination();
+    if (action === "run") chooseDestination(undefined, true);
     if (action === "sit") setState("sitting", 8000);
     if (action === "sleep") setState("sleeping", 15000);
-    if (action === "jump") setState("jumping", 760);
-    if (action === "wake") setState("idle");
+    if (action === "jump") setState("jumping", 850);
+    if (action === "wake") {
+      if (stateRef.current === "sleeping") setState("waking", 1600);
+      else if (stateRef.current === "sitting") setState("rising", 850);
+      else setState("idle");
+    }
   };
   const startDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest("[data-pet-close], [data-pet-menu]")) return;
     event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
     pointerStartRef.current = { x: event.clientX, y: event.clientY };
     dragOffsetRef.current = { x: event.clientX - positionRef.current.x, y: event.clientY - positionRef.current.y };
     didDragRef.current = false;
     setDragging(true);
-    setState("dragging");
   };
   const handleClick = () => {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
     if (didDragRef.current) return;
     showNextHint();
-    setState("jumping", 760);
-    nextDecisionRef.current = performance.now() + 760;
+    setState("jumping", 850);
+    nextDecisionRef.current = performance.now() + 850;
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[70]" aria-label="Interactive birthday companion">
+    <div className={`pointer-events-none fixed inset-0 ${messageText !== null || menuOpen ? "z-[90]" : "z-[70]"}`} aria-label="Interactive birthday companion">
       {ready && (
         <div
           ref={petRef}
           className="pointer-events-auto absolute left-0 top-0 w-[96px] sm:w-[116px] touch-none will-change-transform"
           style={{ transform: "translate3d(0, 0, 0)" }}
+          onPointerEnter={() => { pointerOverRef.current = true; }}
+          onPointerLeave={() => { pointerOverRef.current = false; }}
         >
           <AnimatePresence>
             {messageText !== null && (
               <motion.div
+                ref={hintRef}
                 key={messageText}
                 initial={{ opacity: 0, y: 10, scale: 0.94 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                className="absolute bottom-[calc(100%-8px)] right-0 mb-3 w-60 max-w-[min(15rem,85vw)] rounded-2xl border border-[#E7B7B4] bg-[#FFF9F4] p-3 text-left text-xs leading-5 text-[#59313F] shadow-[0_16px_45px_rgba(54,26,39,.22)]"
+                style={hintPlacement}
+                role="dialog"
+                aria-label="Mascot information"
+                className="absolute z-30 w-60 max-w-[min(15rem,85vw)] rounded-md border border-[#c98da5] bg-[#fff3f1] p-3 text-left text-xs leading-5 text-[#4b2840] shadow-[0_16px_45px_rgba(53,28,44,.22)]"
               >
-                <button type="button" data-pet-close onClick={() => setMessageText(null)} aria-label="Close hint" className="absolute right-2 top-2 rounded-full p-1 text-[#8B294B] hover:bg-[#F8E5E3]"><X size={13} /></button>
-                <p className="pr-5">{messageText}</p>
-                <span className="mt-2 block text-[10px] font-bold uppercase tracking-wider text-[#A43F60]">Hints for this page</span>
+                <button type="button" data-pet-close onClick={() => setMessageText(null)} aria-label="Close hint" className="absolute right-2 top-2 rounded-full p-1 text-[#8c3d61] hover:bg-[#f4dae3]"><X size={13} /></button>
+                <p className="whitespace-pre-line pr-5">{messageText}</p>
+                <span className="mt-2 block text-[10px] font-bold text-[#8c3d61]">Hints for this page</span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -392,45 +486,38 @@ export default function RoamingMascot() {
             onContextMenu={openPetMenu}
             aria-label={mascot.ariaLabel + ". Drag to move, tap for a birthday hint."}
             aria-expanded={messageText !== null || menuOpen}
-            className="group flex w-full cursor-grab flex-col items-center rounded-3xl p-1 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8B294B]"
+            className="group flex w-full cursor-grab flex-col items-center rounded-3xl p-1 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8c3d61]"
           >
-            <div className={`chibi-pet-sprite chibi-pet-${petState} ${reducedMotion ? "chibi-pet-reduced" : ""}`} data-facing={facingLeft ? "left" : "right"}>
-              <motion.img
-                key={poseImage}
-                src={poseImageFailed ? sharmilaMascotSrc : "/images/nandhuuuu/" + poseImage + ".png"}
-                onError={() => setPoseImageFailed(true)}
-                alt=""
-                draggable={false}
-                className="relative z-10 block h-auto w-full select-none drop-shadow-[0_18px_16px_rgba(55,28,42,.24)]"
-                style={{ transform: `scaleX(${facingLeft ? -1 : 1})` }}
-              />
+            <div className={`chibi-pet-sprite chibi-pet-${petState} ${reducedMotion ? "chibi-pet-reduced" : ""}`} data-facing={facingLeft ? "left" : "right"} data-pose={petState}>
+              <MascotSprite key={petMotion.version} state={petState} facingLeft={facingLeft} reducedMotion={Boolean(reducedMotion)} travelling={travellingRef} />
               <span className="pointer-events-none absolute -bottom-1 left-1/2 h-4 w-16 -translate-x-1/2 rounded-[50%] bg-[#5D344A]/20 blur-md" />
-              <Sparkles className="pointer-events-none absolute right-0 top-[27%] z-20 h-4 w-4 text-[#C18B45] drop-shadow" />
+              <Sparkles className="pointer-events-none absolute right-0 top-[27%] z-20 h-4 w-4 text-[#DDA35F] drop-shadow" />
               <span className="pointer-events-none absolute left-0 top-[42%] z-20 h-2 w-2 rounded-full bg-white/70 blur-[1px]" />
             </div>
-            <span className="mt-1 flex items-center gap-1 rounded-full border border-white/90 bg-[#FFF9F4]/95 px-3 py-1.5 text-[10px] font-extrabold text-[#8B294B] shadow-[0_6px_20px_rgba(69,30,49,.16)]">
+            <span className="mt-1 flex items-center gap-1 rounded-full border border-white/90 bg-[#fffaf7]/95 px-3 py-1.5 text-[10px] font-extrabold text-[#4b2840] shadow-[0_6px_20px_rgba(16,45,38,.16)]">
               <Sparkles size={11} />{mascot.label}
             </span>
-            <span className="mt-1 text-[9px] font-semibold text-[#8B294B]/70 opacity-0 transition-opacity group-hover:opacity-100">drag · tap · right-click</span>
+            <span className="mt-1 text-[9px] font-semibold text-[#4b2840]/70 opacity-0 transition-opacity group-hover:opacity-100">drag · tap · choose an action</span>
           </button>
+          <button type="button" data-pet-menu onPointerDown={(event) => event.stopPropagation()} onClick={togglePetMenu} aria-label="Choose a companion action" aria-expanded={menuOpen} className="absolute right-0 top-2 z-20 grid h-8 w-8 place-items-center rounded-full border border-[#8c3d61] bg-[#4b2840] text-[#fffaf7] shadow-md transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6814C]"><SlidersHorizontal size={15} /></button>
           <AnimatePresence>
             {menuOpen && (
-              <motion.div data-pet-menu role="menu" initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.96 }} className="absolute right-full top-1/3 mr-2 flex w-40 flex-col gap-1 rounded-2xl border border-[#E7B7B4] bg-[#FFF9F4] p-2 text-left shadow-[0_12px_36px_rgba(54,26,39,.22)]">
-                <p className="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#A43F60]">Nandhuuuu’s actions</p>
+              <motion.div data-pet-menu role="menu" style={menuPlacement} initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.96 }} className="absolute flex w-40 flex-col gap-1 rounded-md border border-[#c98da5] bg-[#fff3f1] p-2 text-left shadow-[0_12px_36px_rgba(16,44,43,.22)]">
+                <p className="px-2 pb-1 text-[10px] font-extrabold text-[#8c3d61]">Nandhuuuu’s actions</p>
                 {[
                   [roamingPaused ? "Resume roaming" : "Pause roaming", "pause"],
-                  ["Follow cursor", "follow"], ["Walk around", "walk"],
+                  ["Follow cursor", "follow"], ["Walk around", "walk"], ["Run around", "run"],
                   ["Sit down", "sit"], ["Go to sleep", "sleep"],
                   ["Jump!", "jump"], ["Wake up", "wake"],
                 ].map(([label, action]) => (
-                  <button key={action} type="button" role="menuitem" onPointerDown={(event) => event.stopPropagation()} onClick={() => runPetAction(action as "pause" | "follow" | "walk" | "sit" | "sleep" | "jump" | "wake")} className="rounded-xl px-2 py-1.5 text-left text-[11px] font-semibold text-[#59313F] transition-colors hover:bg-[#F8E5E3]">{label}</button>
+                  <button key={action} type="button" role="menuitem" onPointerDown={(event) => event.stopPropagation()} onClick={() => runPetAction(action as "pause" | "follow" | "walk" | "run" | "sit" | "sleep" | "jump" | "wake")} className="rounded-sm px-2 py-1.5 text-left text-[11px] font-semibold text-[#4b2840] transition-colors hover:bg-[#f4dae3]">{label}</button>
                 ))}
-                <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={() => setMenuOpen(false)} className="mt-1 rounded-xl bg-[#8B294B] px-2 py-1.5 text-[11px] font-bold text-white">Close menu</button>
+                <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={() => setMenuOpen(false)} className="mt-1 rounded-sm bg-[#8c3d61] px-2 py-1.5 text-[11px] font-bold text-white">Close menu</button>
               </motion.div>
             )}
           </AnimatePresence>
           {cursorNear && petState !== "dragging" && petState !== "sleeping" && (
-            <span className="pointer-events-none absolute -top-2 right-1 text-[9px] text-[#A43F60]">♡</span>
+            <span className="pointer-events-none absolute -top-2 right-1 text-[9px] text-[#DDA35F]">♡</span>
           )}
         </div>
       )}

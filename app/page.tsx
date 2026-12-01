@@ -1,12 +1,14 @@
-import HeroSection from "@/components/HeroSection";
-import { heroImages } from "@/data/heroImages";
+import BirthdayHome from "@/components/BirthdayHome";
+import { getHeroPhotos } from "@/lib/heroPhotos";
 
-export default function Home() {
-  const localHeroImages = heroImages.map((image) => "/" + image.replace(/^\/+/, ""));
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const localHeroImages = await getHeroPhotos();
 
   return (
     <main className="min-h-screen bg-transparent">
-      <HeroSection images={localHeroImages} />
+      <BirthdayHome images={localHeroImages} />
     </main>
   );
 }
