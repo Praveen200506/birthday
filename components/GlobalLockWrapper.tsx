@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import LockScreen from "./LockScreen";
+import GardenLockScreen from "./GardenLockScreen";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function GlobalLockWrapper({
@@ -35,7 +35,7 @@ export default function GlobalLockWrapper({
                         transition={{ duration: 0.8, ease: "easeInOut" }}
                         className="fixed inset-0 z-[100]"
                     >
-                        <LockScreen onUnlock={handleUnlock} />
+                        <GardenLockScreen onUnlock={handleUnlock} />
                     </motion.div>
                 )}
             </AnimatePresence>

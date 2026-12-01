@@ -59,7 +59,7 @@ export default function MemoryTimeline() {
       </div>
 
       <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-        {timelineItems.map((item, index) => {
+        {timelineItems.map((item) => {
           const number = memoryNumber(item.title);
           const photo = number === null ? undefined : memoriesByNumber.get(number);
           return (

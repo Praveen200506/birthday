@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Music2, VolumeX } from "lucide-react";
+import { getAssetUrl } from "@/lib/assets";
+
+const songs = {
+  home: { src: getAssetUrl("music/hero.mp3"), label: "Birthday music" },
+  memories: { src: getAssetUrl("music/memories.mp3"), label: "Memory room" },
+  letter: { src: getAssetUrl("music/memories.mp3"), label: "The letter" },
+  surprise: { src: getAssetUrl("music/surprise.mp3"), label: "Birthday wish" },
+  blog: { src: getAssetUrl("music/blog.mpeg"), label: "The journal" },
+} as const;
+type SongKey = keyof typeof songs;
+
+function songForPath(path: string): SongKey {
+  if (path.startsWith("/memories")) return "memories";
+  if (path.startsWith("/letter")) return "letter";
+  if (path.startsWith("/surprise")) return "surprise";
+  if (path.startsWith("/blog")) return "blog";
+  return "home";
+}
+
+export default function GardenAudioPlayer() {
+  const pathname = usePathname();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const song = songs[songForPath(pathname)];
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.load();
+    if (enabled) void audio.play().catch(() => setPlaying(false));
+  }, [song.src, enabled]);
+
+  const toggle = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      setEnabled(true);
+      void audio.play().catch(() => setPlaying(false));
+    } else {
+      setEnabled(false);
+      audio.pause();
+    }
+  };
+
+  return (
+    <div className="site-audio">
+      <audio ref={audioRef} src={song.src} loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setPlaying(false)} />
+      <button type="button" onClick={toggle} aria-label={playing ? "Pause birthday music" : "Play birthday music"} aria-pressed={playing}>
+        <span className="site-audio__icon">{playing ? <Music2 size={18} /> : <VolumeX size={18} />}</span>
+        <span><strong>{playing ? "Music on" : "Play music"}</strong><small>{song.label}</small></span>
+      </button>
+    </div>
+  );
+}

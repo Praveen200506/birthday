@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -42,6 +42,21 @@ export default function AuthorDashboardPage() {
   const [previewMode, setPreviewMode] = useState(false);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
 
+  const loadPosts = useCallback(async () => {
+    setLoadingPosts(true);
+    try {
+      const res = await fetch("/api/blog/posts?all=true");
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPosts(data.posts || []);
+      }
+    } catch (err) {
+      console.error("Failed to load posts:", err);
+    } finally {
+      setLoadingPosts(false);
+    }
+  }, []);
+
   // Check if current user has admin/author privileges
   useEffect(() => {
     const checkAdmin = async () => {
@@ -57,22 +72,7 @@ export default function AuthorDashboardPage() {
       }
     };
     checkAdmin();
-  }, []);
-
-  const loadPosts = async () => {
-    setLoadingPosts(true);
-    try {
-      const res = await fetch("/api/blog/posts?all=true");
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setPosts(data.posts || []);
-      }
-    } catch (err) {
-      console.error("Failed to load posts:", err);
-    } finally {
-      setLoadingPosts(false);
-    }
-  };
+  }, [loadPosts]);
 
   const handleLogout = async () => {
     try {
@@ -192,7 +192,7 @@ export default function AuthorDashboardPage() {
   };
 
   return (
-    <main className="min-h-screen bg-warm-cream/40 pt-10 sm:pt-16 pb-32 sm:pb-36 px-3.5 sm:px-6 md:px-8">
+    <main className="author-experience min-h-screen bg-warm-cream/40 pt-10 sm:pt-16 pb-32 sm:pb-36 px-3.5 sm:px-6 md:px-8">
       <BlogAuthWrapper>
         <div className="max-w-4xl mx-auto">
           {/* Top Header */}

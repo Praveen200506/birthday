@@ -1,9 +1,9 @@
-import BirthdayLetter from "@/components/BirthdayLetter";
+import GardenLetter from "@/components/GardenLetter";
 
 export default function LetterPage() {
     return (
-        <main className="min-h-screen flex items-center justify-center bg-lavender/30 w-full max-w-full overflow-x-hidden">
-            <BirthdayLetter />
+        <main className="min-h-screen w-full max-w-full overflow-x-hidden">
+            <GardenLetter />
         </main>
     );
 }

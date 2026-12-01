@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Nunito_Sans } from "next/font/google";
-import Navbar from "@/components/Navbar";
-import AudioPlayer from "@/components/AudioPlayer";
+import GardenNavbar from "@/components/GardenNavbar";
+import GardenAudioPlayer from "@/components/GardenAudioPlayer";
 import GlobalLockWrapper from "@/components/GlobalLockWrapper";
 import "./globals.css";
+import "./experience.css";
 
 const bodoni = Bodoni_Moda({
   variable: "--font-bodoni",
@@ -52,12 +53,12 @@ export default function RootLayout({
 
         <GlobalLockWrapper>
           <FinalScene />
-          <AudioPlayer />
+          <GardenAudioPlayer />
           <RoamingMascot />
           <main className="relative min-h-[100dvh] w-full">
             {children}
           </main>
-          <Navbar />
+          <GardenNavbar />
         </GlobalLockWrapper>
       </body>
     </html>

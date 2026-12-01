@@ -262,7 +262,7 @@ export default function MemoryGallery() {
                   />
                   {previewUrl && (
                     <div className="mt-4 flex items-center gap-4 rounded-2xl bg-stone-50 p-3">
-                      <img src={previewUrl} alt="Preview of the selected memory" className="h-24 w-24 rounded-xl object-cover" />
+                      <Image unoptimized src={previewUrl} width={96} height={96} alt="Preview of the selected memory" className="h-24 w-24 rounded-xl object-cover" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-stone-700">{file?.name}</p>
                         <p className="mt-1 text-xs text-stone-400">{((file?.size || 0) / (1024 * 1024)).toFixed(2)} MB</p>
