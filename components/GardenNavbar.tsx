@@ -23,6 +23,9 @@ export default function GardenNavbar() {
               </Link>
             );
           })}
+          <a className="site-nav__link site-nav__link--first-site" href="https://sharmilakuna3001.vercel.app/">
+            Visit the first website
+          </a>
         </div>
         <Link href="/surprise" className="site-nav__wish">Make a wish ↗</Link>
       </div>

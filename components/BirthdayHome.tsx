@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { birthdayConfig } from "@/data/birthdayConfig";
 
@@ -10,10 +10,29 @@ type Props = { images: readonly string[] };
 const featuredPhoto = "/portrait-garden.png";
 
 export default function BirthdayHome({ images }: Props) {
+  const homeRef = useRef<HTMLDivElement>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<number | null>(null);
   const [memoryPhotos, setMemoryPhotos] = useState<string[]>([]);
   const galleryPhotos = [...new Set([...images, ...memoryPhotos])];
   const allPhotos = [featuredPhoto, ...galleryPhotos];
+
+  useEffect(() => {
+    const root = homeRef.current;
+    if (!root || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.12 });
+
+    root.classList.add("garden-motion-ready");
+    const gallery = root.querySelector(".garden-gallery__grid");
+    if (gallery) observer.observe(gallery);
+    return () => observer.disconnect();
+  }, [galleryPhotos.length]);
 
   useEffect(() => {
     let active = true;
@@ -48,13 +67,15 @@ export default function BirthdayHome({ images }: Props) {
   }, [selectedPhoto, allPhotos.length]);
 
   return (
-    <div className="experience-home">
+    <div ref={homeRef} className="experience-home">
       <section className="garden-hero" aria-labelledby="birthday-title">
         <div className="garden-hero__inner">
           <div className="garden-hero__copy">
             <p className="garden-kicker">A little world made for you</p>
-            <h1 id="birthday-title" className="garden-hero__title">
-              Happy birthday,<br /><em>Sharmila.</em>
+            <h1 id="birthday-title" className="garden-hero__title" aria-label="Happy birthday, Sharmila.">
+              <span className="garden-hero__title-line">Happy</span>
+              <span className="garden-hero__title-line">birthday,</span>
+              <span className="garden-hero__title-line"><em>Sharmila.</em></span>
             </h1>
             <p className="garden-hero__description">{birthdayConfig.person.intro}</p>
             <div className="garden-hero__actions">

@@ -37,6 +37,7 @@ export default function RoamingMascot() {
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [cursorNear, setCursorNear] = useState(false);
+  const [homeHeroVisible, setHomeHeroVisible] = useState(pathname === "/");
 
   const petRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
@@ -88,6 +89,26 @@ export default function RoamingMascot() {
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
   useEffect(() => { hintOpenRef.current = messageText !== null; }, [messageText]);
   useEffect(() => { reducedMotionRef.current = Boolean(reducedMotion); }, [reducedMotion]);
+  useEffect(() => {
+    setMessageText(null);
+    setMessageIndex(0);
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const checkHero = () => {
+      const hero = document.querySelector(".garden-hero");
+      setHomeHeroVisible(window.innerWidth <= 900 && Boolean(hero && hero.getBoundingClientRect().bottom > 160));
+    };
+    checkHero();
+    window.addEventListener("scroll", checkHero, { passive: true });
+    window.addEventListener("resize", checkHero);
+    return () => {
+      window.removeEventListener("scroll", checkHero);
+      window.removeEventListener("resize", checkHero);
+    };
+  }, [pathname]);
 
 
   const bounds = useCallback(() => {
@@ -171,7 +192,7 @@ export default function RoamingMascot() {
   }, [bounds, clampPoint, setState]);
 
   useEffect(() => {
-    if (!mascot.enabled) return;
+    if (!mascot.enabled || pathname.startsWith("/letter")) return;
 
     lastActivityRef.current = Date.now();
     const initial = clampPoint({
@@ -330,7 +351,7 @@ export default function RoamingMascot() {
       window.removeEventListener("pointerdown", onActivity);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [mascot.enabled, clampPoint, chooseDestination, renderPosition, setState]);
+  }, [mascot.enabled, pathname, clampPoint, chooseDestination, renderPosition, setState]);
 
   const moveDraggedPet = useCallback((clientX: number, clientY: number) => {
     positionRef.current = clampPoint({
@@ -371,7 +392,7 @@ export default function RoamingMascot() {
     };
   }, [dragging, moveDraggedPet, setState]);
 
-  if (!mascot.enabled) return null;
+  if (!mascot.enabled || pathname.startsWith("/letter")) return null;
 
   const showNextHint = () => {
     setMenuOpen(false);
@@ -450,7 +471,7 @@ export default function RoamingMascot() {
   };
 
   return (
-    <div className={`pointer-events-none fixed inset-0 ${messageText !== null || menuOpen ? "z-[90]" : "z-[70]"}`} aria-label="Interactive birthday companion">
+    <div className={`pointer-events-none fixed inset-0 ${messageText !== null || menuOpen ? "z-[90]" : "z-[70]"}`} aria-label="Interactive birthday companion" style={{ visibility: pathname === "/" && homeHeroVisible ? "hidden" : undefined }}>
       {ready && (
         <div
           ref={petRef}
