@@ -1,7 +1,7 @@
 export const themes = [
   { id: "cherry", label: "Cherry" },
   { id: "marigold", label: "Marigold" },
-  { id: "amethyst", label: "Amethyst" },
+  { id: "amethyst", label: "Lavender" },
   { id: "velvet", label: "Velvet" },
 ] as const;
 export type KeepsakeTheme = typeof themes[number]["id"];

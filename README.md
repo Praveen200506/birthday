@@ -197,4 +197,6 @@ Images stored in a public bucket can be opened by anyone who knows their public 
 
 
 ## Appearance
-Choose Cherry, Marigold, Amethyst or Velvet on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.
+Choose Cherry, Marigold, Lavender or Velvet on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.
+
+The appearance menu offers visual swatches. The home chapter links, searchable and sortable memories, keyboard-accessible photograph viewers, direct-read letter alternative, candle progress, and journal sorting/retry are available in all four themes.

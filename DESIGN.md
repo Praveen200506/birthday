@@ -6,11 +6,11 @@ An intimate editorial photo album, not a SaaS dashboard. Let the photographs, le
 ## Creative directions
 Four directions share content and interaction patterns:
 - Cherry (default): warm white, vivid cherry red, near-black ink; inspired by bold fashion editorial layouts.
-- Marigold: candlelight ivory, vivid golden yellow and espresso ink; joyful birthday warmth. The gold signature panel uses dark text, not low-contrast white.
-- Amethyst: porcelain lilac, saturated violet and aubergine ink; a playful jewel-toned alternative.
+- Marigold: cream, pale candlelight yellow and dark caramel text; soft celebration rather than heavy mustard.
+- Lavender (internal ID amethyst): airy lilac, pale lavender signature panels and a readable violet accent.
 - Velvet: near-black plum, coral blush and warm ivory; cinematic dark mode.
 
-Keep the canvas neutral and let photography stand out. Reserve saturated color for the invitation artwork, chapter navigation, buttons and a few editorial accents. The dark theme uses genuinely dark neutral surfaces, not a desaturated blue wash. All 68 semantic text pairs are checked for a 4.5:1 minimum; full rendered contrast remains a separate check.
+Keep the canvas neutral and let photography stand out. Use richer signature panels for Cherry and Velvet and soft signature panels for Marigold and Lavender. Keep action contrast strong. The dark theme uses genuinely dark neutral surfaces, not a desaturated blue wash. All 68 semantic text pairs are checked for a 4.5:1 minimum; full rendered contrast remains a separate check.
 
 ## System
 Semantic CSS colors in app/keepsake-design.css; shared 1240px rail, fluid 18–48px gutters, section rhythm, 6px control corners and responsive grids. Bodoni Moda for editorial headings, Nunito Sans for controls and body. Native theme select, visible keyboard focus, 44px navigation targets, reduced motion, and no theme flash through server-rendered preference cookie. Keep meaningful letter, mascot and candle motion. No new dependencies or environment variables.
@@ -25,3 +25,6 @@ These principles were applied through source review, not execution of external s
 
 ## Acceptance checklist
 Review unlock, home, memory empty/populated/upload, letter stages, cake/wish dialog, journal login/feed/article and author desk in every theme at 320, 390, 768, 1024 and 1440px. Check keyboard, zoom, long titles, reduced motion, theme persistence on reload and focus. Palette tests do not replace rendered contrast checks. Preserve existing backend, data and assets. 
+
+## Component and experience revision
+Theme selection uses visible swatches and names, including before unlock. The header consolidates music and appearance rather than floating controls across content. Homepage opens with four clear chapter destinations and a progressively disclosed photo album. Memory room supports search, sort, shuffle, upload progress, separate error and empty states, retry, and next/previous photograph navigation. Letter supports a staged ritual and a direct-reading option. Cake shows explicit progress and an enabled wish action only on completion. Journal supports sorting, result counts and retry; author desk has section navigation and article pages offer contextual onward links. Native modal dialogs provide focus containment, Escape and return focus. Verify interactions with real preview data, mobile keyboards, zoom and keyboard-only navigation; no rendered audit was performed during this commit.

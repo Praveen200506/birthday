@@ -203,10 +203,10 @@ export default function AuthorDashboardPage() {
               </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-handwriting text-stone-800">
-                  Write a Story or Wish ✍️
+                  The writing desk
                 </h1>
                 <p className="text-[11px] sm:text-xs text-stone-500 font-sans">
-                  Anyone can pen down a memory, birthday wish, or thought for Sharmila.
+                  Write, edit and publish a memory or wish for Sharmila.
                 </p>
               </div>
             </div>
@@ -275,8 +275,9 @@ export default function AuthorDashboardPage() {
             )}
           </AnimatePresence>
 
+          <nav className="editor-jump" aria-label="Writing desk sections"><a href="#story-editor">Compose a story</a><a href="#story-library">Manage stories</a></nav>
           {/* Editor Form Container */}
-          <div className="bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] p-4 xs:p-6 md:p-10 shadow-xl border border-white/80 mb-8 sm:mb-12">
+          <div id="story-editor" className="bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] p-4 xs:p-6 md:p-10 shadow-xl border border-white/80 mb-8 sm:mb-12">
             <div className="flex items-center justify-between mb-5 sm:mb-6 pb-3.5 sm:pb-4 border-b border-stone-100">
               <h2 className="text-lg sm:text-xl font-bold font-serif text-stone-800 flex items-center gap-2">
                 <FileText size={17} className="text-mypink" />
@@ -434,7 +435,7 @@ export default function AuthorDashboardPage() {
 
           {/* Admin Management Section (Visible if user is logged in as admin) */}
           {isAdmin && (
-            <div className="bg-white/90 backdrop-blur-xl rounded-[2.5rem] p-6 md:p-8 shadow-xl border border-white/80">
+            <div id="story-library" className="bg-white/90 backdrop-blur-xl rounded-[2.5rem] p-6 md:p-8 shadow-xl border border-white/80">
               <h2 className="text-xl font-bold font-serif text-stone-800 mb-6">
                 Story Management (Admin Mode - {posts.length})
               </h2>

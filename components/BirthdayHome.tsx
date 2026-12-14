@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, X, Images, Mail, Cake, BookOpen } from "lucide-react";
+import KeepsakeDialog from "./KeepsakeDialog";
 import { birthdayConfig } from "@/data/birthdayConfig";
 
 type Props = { images: readonly string[] };
@@ -13,6 +14,7 @@ export default function BirthdayHome({ images }: Props) {
   const homeRef = useRef<HTMLDivElement>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<number | null>(null);
   const [memoryPhotos, setMemoryPhotos] = useState<string[]>([]);
+  const [showAllPhotos, setShowAllPhotos] = useState(false);
   const galleryPhotos = [...new Set([...images, ...memoryPhotos])];
   const allPhotos = [featuredPhoto, ...galleryPhotos];
 
@@ -32,7 +34,7 @@ export default function BirthdayHome({ images }: Props) {
     const gallery = root.querySelector(".garden-gallery__grid");
     if (gallery) observer.observe(gallery);
     return () => observer.disconnect();
-  }, [galleryPhotos.length]);
+  }, [galleryPhotos.length, showAllPhotos]);
 
   useEffect(() => {
     let active = true;
@@ -55,16 +57,12 @@ export default function BirthdayHome({ images }: Props) {
     return () => { active = false; window.removeEventListener("focus", loadUploadedPhotos); };
   }, []);
 
-  useEffect(() => {
-    if (selectedPhoto === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedPhoto(null);
-      if (event.key === "ArrowRight") setSelectedPhoto((index) => ((index ?? 0) + 1) % allPhotos.length);
-      if (event.key === "ArrowLeft") setSelectedPhoto((index) => ((index ?? 0) - 1 + allPhotos.length) % allPhotos.length);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedPhoto, allPhotos.length]);
+  const chapters = [
+    { href: "/memories", title: "Memory room", note: "Photographs worth keeping.", Icon: Images },
+    { href: "/letter", title: "Your letter", note: "Something written just for you.", Icon: Mail },
+    { href: "/surprise", title: "Birthday wish", note: "Five candles and a little surprise.", Icon: Cake },
+    { href: "/blog", title: "The journal", note: "Stories and thoughts to revisit.", Icon: BookOpen },
+  ];
 
   return (
     <div ref={homeRef} className="experience-home">
@@ -97,6 +95,14 @@ export default function BirthdayHome({ images }: Props) {
         </div>
       </section>
 
+      <nav className="home-chapters" aria-label="Explore the keepsake">
+        <div className="home-chapters__inner">
+          <p className="garden-kicker">Four little chapters</p>
+          <h2>Where would you like to go?</h2>
+          <div className="home-chapters__grid">{chapters.map(({ href, title, note, Icon }, index) => <Link href={href} key={href} className="home-chapter"><span className="home-chapter__top"><Icon size={24} strokeWidth={1.5} aria-hidden="true" /><span>0{index + 1}</span></span><strong>{title}</strong><small>{note}</small><ArrowUpRight className="home-chapter__arrow" size={19} aria-hidden="true" /></Link>)}</div>
+        </div>
+      </nav>
+
       <section className="garden-note" aria-labelledby="garden-note-title">
         <div className="garden-note__mark" aria-hidden="true">✳</div>
         <div className="garden-note__copy">
@@ -115,14 +121,15 @@ export default function BirthdayHome({ images }: Props) {
           <Link className="garden-text-link" href="/memories">Visit the memory room <ArrowUpRight size={18} aria-hidden="true" /></Link>
         </div>
         <div className="garden-gallery__grid">
-          {galleryPhotos.map((src, index) => (
+          {(showAllPhotos ? galleryPhotos : galleryPhotos.slice(0, 8)).map((src, index) => (
             <button type="button" className="garden-gallery__item" key={src} onClick={() => setSelectedPhoto(index + 1)} aria-label={"Open birthday photograph " + (index + 1)}>
               <Image src={src} alt={"A photograph from Sharmila's birthday album, number " + (index + 1)} fill unoptimized={src.startsWith("http")} sizes="(max-width: 650px) 45vw, (max-width: 1100px) 30vw, 23vw" />
             </button>
           ))}
         </div>
         <div className="garden-gallery__footer">
-          <span>{galleryPhotos.length} photographs in this collection</span>
+          <span>Showing {showAllPhotos ? galleryPhotos.length : Math.min(8, galleryPhotos.length)} of {galleryPhotos.length} photographs</span>
+          {galleryPhotos.length > 8 && <button type="button" className="garden-button" aria-expanded={showAllPhotos} onClick={() => setShowAllPhotos(value => !value)}>{showAllPhotos ? "Show fewer photos" : "Show all photos"}</button>}
           <Link href="/memories">See the memories <ArrowRight size={18} aria-hidden="true" /></Link>
         </div>
       </section>
@@ -141,15 +148,18 @@ export default function BirthdayHome({ images }: Props) {
       <footer className="garden-footer"><span>Happy Birthday, Sharmila</span><span>Made with care</span><a href="https://sharmilakuna3001.vercel.app/">Visit the first website <ArrowUpRight size={14} aria-hidden="true" /></a></footer>
 
       {selectedPhoto !== null && allPhotos[selectedPhoto] && (
-        <div className="garden-lightbox" role="dialog" aria-modal="true" aria-label="Photograph viewer" onClick={() => setSelectedPhoto(null)}>
+        <KeepsakeDialog className="garden-lightbox" label="Photograph viewer" onClose={() => setSelectedPhoto(null)} onKeyDown={event => {
+          if (event.key === "ArrowRight") setSelectedPhoto(index => ((index ?? 0) + 1) % allPhotos.length);
+          if (event.key === "ArrowLeft") setSelectedPhoto(index => ((index ?? 0) - 1 + allPhotos.length) % allPhotos.length);
+        }}>
           <button type="button" className="garden-lightbox__close" onClick={() => setSelectedPhoto(null)} aria-label="Close photograph"><X size={21} /></button>
           <button type="button" className="garden-lightbox__previous" onClick={(event) => { event.stopPropagation(); setSelectedPhoto((selectedPhoto - 1 + allPhotos.length) % allPhotos.length); }} aria-label="Previous photograph">‹</button>
           <div className="garden-lightbox__image" onClick={(event) => event.stopPropagation()}>
             <Image src={allPhotos[selectedPhoto]} alt={"Birthday photograph " + (selectedPhoto + 1)} fill unoptimized={allPhotos[selectedPhoto].startsWith("http")} sizes="90vw" />
           </div>
           <button type="button" className="garden-lightbox__next" onClick={(event) => { event.stopPropagation(); setSelectedPhoto((selectedPhoto + 1) % allPhotos.length); }} aria-label="Next photograph">›</button>
-          <p className="garden-lightbox__count">{selectedPhoto + 1} / {allPhotos.length}</p>
-        </div>
+          <p className="garden-lightbox__count" aria-live="polite">{selectedPhoto + 1} / {allPhotos.length}</p>
+        </KeepsakeDialog>
       )}
     </div>
   );

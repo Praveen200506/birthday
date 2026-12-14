@@ -6,6 +6,7 @@ import { useState } from "react";
 import { birthdayConfig } from "@/data/birthdayConfig";
 import type { KeepsakeTheme } from "@/lib/keepsakeTheme";
 import ThemePicker from "./ThemePicker";
+import GardenAudioPlayer from "./GardenAudioPlayer";
 
 export default function GardenNavbar({ initialTheme = "cherry" }: { initialTheme?: KeepsakeTheme }) {
   const pathname = usePathname();
@@ -39,6 +40,7 @@ export default function GardenNavbar({ initialTheme = "cherry" }: { initialTheme
         </nav>
         <div className="site-nav__actions">
           <ThemePicker initialTheme={initialTheme} />
+          <GardenAudioPlayer />
           <button type="button" className="site-nav__lock" onClick={lock} disabled={locking} aria-label="Lock website" title="Lock website"><LockKeyhole size={17} aria-hidden="true" /></button>
         </div>
       </div>

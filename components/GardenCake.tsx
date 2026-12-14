@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-export default function GardenCake({ onAllCandlesOut }: { onAllCandlesOut: () => void }) {
+export default function GardenCake({ onAllCandlesOut, onRemainingChange }: { onAllCandlesOut: () => void; onRemainingChange?: (remaining: number) => void }) {
   const [candles, setCandles] = useState([true, true, true, true, true]);
   const remaining = candles.filter(Boolean).length;
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
 
   const blowOut = (index: number) => {
     if (!candles[index]) return;
     const next = candles.map((lit, candleIndex) => candleIndex === index ? false : lit);
     setCandles(next);
-    if (next.every((lit) => !lit)) window.setTimeout(onAllCandlesOut, 850);
+    const count = next.filter(Boolean).length;
+    onRemainingChange?.(count);
+    if (count === 0) timer.current = window.setTimeout(onAllCandlesOut, 850);
   };
 
   return (

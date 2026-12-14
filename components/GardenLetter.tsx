@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { birthdayConfig } from "@/data/birthdayConfig";
 
 type LetterPhase = "mail" | "horizontal" | "vertical" | "open";
 
 export default function GardenLetter() {
   const [phase, setPhase] = useState<LetterPhase>("mail");
+  const phaseNumber = ["mail", "horizontal", "vertical", "open"].indexOf(phase);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const foldedPaper = useRef<HTMLButtonElement | null>(null);
@@ -59,6 +62,7 @@ export default function GardenLetter() {
 
   return (
     <section className={`letter-experience letter-experience--${phase}`} aria-label="Birthday letter">
+      <header className="letter-chapter"><p className="garden-kicker">A few words, kept close</p><h2>{phase === "open" ? "A letter for you." : "You have a letter."}</h2><p aria-live="polite">{["Open the envelope to begin.", "Unfold the first fold.", "One more fold to go.", "Take your time reading."][phaseNumber]}</p><ol className="letter-chapter__steps" aria-label="Letter progress">{["Envelope", "First fold", "Second fold", "Read"].map((step, index) => <li key={step} aria-current={index === phaseNumber ? "step" : undefined} data-complete={index < phaseNumber}>{step}</li>)}</ol></header>
       <div className="letter-experience__stage">
         <button
           type="button"
@@ -112,6 +116,7 @@ export default function GardenLetter() {
           </div>
         )}
       </div>
+      <div className="letter-chapter__actions">{phase === "open" ? <><button type="button" className="quiet-action" onClick={() => setPhase("mail")}><RotateCcw size={16} /> Fold again</button><Link className="garden-button" href="/surprise">Make a wish <ArrowRight size={18} /></Link></> : <><button type="button" className="garden-button" onClick={() => phase === "mail" ? setPhase("horizontal") : advanceFold()}>{phase === "mail" ? "Open envelope" : "Unfold paper"} <ArrowRight size={18} /></button><button type="button" className="quiet-action" onClick={() => setPhase("open")}>Read directly</button></>}</div>
     </section>
   );
 }

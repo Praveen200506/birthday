@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Nunito_Sans } from "next/font/google";
 import GardenNavbar from "@/components/GardenNavbar";
 import GardenLockScreen from "@/components/GardenLockScreen";
-import GardenAudioPlayer from "@/components/GardenAudioPlayer";
 import { cookies } from "next/headers";
 import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
 import "./globals.css";
@@ -51,9 +50,9 @@ export default async function RootLayout({
   const unlocked = verifySiteSession(jar.get(SITE_SESSION_COOKIE)?.value);
   const theme = resolveTheme(jar.get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" data-theme={theme} className="h-full w-full overflow-x-hidden">
+    <html lang="en" data-theme={theme} className="h-full w-full">
       <body
-        className={`${bodoni.variable} ${nunito.variable} min-h-[100dvh] w-full max-w-full overflow-x-hidden font-sans antialiased`}
+        className={`${bodoni.variable} ${nunito.variable} min-h-[100dvh] w-full max-w-full font-sans antialiased`}
       >
         {unlocked ? (
           <>
@@ -61,11 +60,10 @@ export default async function RootLayout({
             <Analytics />
             <SpeedInsights />
             <FinalScene />
-            <GardenAudioPlayer />
             <RoamingMascot />
             <a href="#page-content" className="skip-link">Skip to content</a>
             <GardenNavbar initialTheme={theme} />
-            <div id="page-content" className="keepsake-content relative w-full">{children}</div>
+            <div id="page-content" tabIndex={-1} className="keepsake-content relative w-full">{children}</div>
           </>
         ) : (
           <GardenLockScreen initialTheme={theme} />
