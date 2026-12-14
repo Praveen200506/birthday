@@ -55,7 +55,7 @@ export default function GardenBlogFeed() {
     const query = search.trim().toLowerCase();
     return (category === "All" || post.category.toLowerCase() === category.toLowerCase())
       && (!query || post.title.toLowerCase().includes(query) || post.excerpt.toLowerCase().includes(query));
-  }).sort((a,b) => (sort === "newest" ? -1 : 1) * (Date.parse(a.createdAt) - Date.parse(b.createdAt)));
+  }).sort((a,b) => (sort === "newest" ? -1 : 1) * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
   const featured = category === "All" && !search.trim() && sort === "newest" ? filtered[0] : undefined;
   const others = featured ? filtered.slice(1) : filtered;
 
