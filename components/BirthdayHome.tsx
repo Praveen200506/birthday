@@ -138,7 +138,7 @@ export default function BirthdayHome({ images }: Props) {
           <Link href="/blog"><span>Stories to keep</span><strong>Open the journal</strong><ArrowUpRight size={24} aria-hidden="true" /></Link>
         </div>
       </section>
-      <footer className="garden-footer">Happy Birthday, Sharmila <span aria-hidden="true">✳</span> Made with care</footer>
+      <footer className="garden-footer"><span>Happy Birthday, Sharmila</span><span>Made with care</span><a href="https://sharmilakuna3001.vercel.app/">Visit the first website <ArrowUpRight size={14} aria-hidden="true" /></a></footer>
 
       {selectedPhoto !== null && allPhotos[selectedPhoto] && (
         <div className="garden-lightbox" role="dialog" aria-modal="true" aria-label="Photograph viewer" onClick={() => setSelectedPhoto(null)}>

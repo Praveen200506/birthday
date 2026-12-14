@@ -16,7 +16,7 @@ const FinalScene = () => {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink text-mist"
+      className="fixed inset-0 z-[100] flex items-center justify-center keepsake-finale"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -29,7 +29,7 @@ const FinalScene = () => {
         <p className="font-display text-3xl leading-relaxed sm:text-5xl">
           Some people become memories.
           <br />
-          <span className="text-rose">You became my favorite story.</span>
+          <span className="keepsake-finale__accent">You became my favorite story.</span>
         </p>
 
         <motion.button
@@ -40,7 +40,7 @@ const FinalScene = () => {
             setShow(false);
             window.location.href = "/";
           }}
-          className="mt-10 rounded-full border border-mist/35 px-6 py-3 text-base font-semibold text-mist transition-colors hover:bg-mist/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mist"
+          className="mt-10 rounded-full border border-current px-6 py-3 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
         >
           Back to the homepage
         </motion.button>

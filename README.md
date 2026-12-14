@@ -194,3 +194,7 @@ Images stored in a public bucket can be opened by anyone who knows their public 
 - Rate limiting is still process-local. Configure a distributed limiter or Vercel firewall rate-limit rules for site and journal authentication, uploads and visitor notifications before relying on this for sensitive content.
 - Journal hashes are unchanged for compatibility; migrate legacy password hashes separately. Visitor email notifications run only after website unlock; inform visitors about analytics and notifications.
 - Test the preview: unauthenticated protected pages redirect to /unlock and protected APIs return 401; correct code unlocks; journal articles require journal authentication; upload a test image above 4.5 MB and below 15 MB; lock again and verify session expiry. Review CI before merging.
+
+
+## Appearance
+Choose Rose, Botanical, Heirloom or Midnight on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.

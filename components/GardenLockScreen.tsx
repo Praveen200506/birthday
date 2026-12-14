@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
+import ThemePicker from "./ThemePicker";
+import type { KeepsakeTheme } from "@/lib/keepsakeTheme";
 
-export default function GardenLockScreen() {
+export default function GardenLockScreen({ initialTheme = "rose" }: { initialTheme?: KeepsakeTheme }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -34,6 +36,7 @@ export default function GardenLockScreen() {
     <div className="garden-lock">
       <div className="garden-lock__art" aria-hidden="true"><span>S</span></div>
       <div className="garden-lock__content">
+        <div className="garden-lock__theme"><ThemePicker initialTheme={initialTheme} /></div>
         <span className="garden-lock__icon"><LockKeyhole size={19} /></span>
         <p className="garden-kicker">An invitation for you</p>
         <h1>{unlocked ? "Welcome in." : "A little world awaits."}</h1>

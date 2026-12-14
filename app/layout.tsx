@@ -7,6 +7,8 @@ import { cookies } from "next/headers";
 import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
 import "./globals.css";
 import "./experience.css";
+import "./keepsake-design.css";
+import { resolveTheme, THEME_COOKIE } from "@/lib/keepsakeTheme";
 
 const bodoni = Bodoni_Moda({
   variable: "--font-bodoni",
@@ -47,8 +49,9 @@ export default async function RootLayout({
 }>) {
   const jar = await cookies();
   const unlocked = verifySiteSession(jar.get(SITE_SESSION_COOKIE)?.value);
+  const theme = resolveTheme(jar.get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className="h-full w-full overflow-x-hidden">
+    <html lang="en" data-theme={theme} className="h-full w-full overflow-x-hidden">
       <body
         className={`${bodoni.variable} ${nunito.variable} min-h-[100dvh] w-full max-w-full overflow-x-hidden font-sans antialiased`}
       >
@@ -60,11 +63,12 @@ export default async function RootLayout({
             <FinalScene />
             <GardenAudioPlayer />
             <RoamingMascot />
-            <div className="relative min-h-[100dvh] w-full">{children}</div>
-            <GardenNavbar />
+            <a href="#page-content" className="skip-link">Skip to content</a>
+            <GardenNavbar initialTheme={theme} />
+            <div id="page-content" className="keepsake-content relative w-full">{children}</div>
           </>
         ) : (
-          <GardenLockScreen />
+          <GardenLockScreen initialTheme={theme} />
         )}
       </body>
     </html>
