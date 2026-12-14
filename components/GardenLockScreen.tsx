@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import { ArrowRight, LockKeyhole, Eye, EyeOff } from "lucide-react";
+import ThemePicker from "./ThemePicker";
+import type { KeepsakeTheme } from "@/lib/keepsakeTheme";
 
-export default function GardenLockScreen() {
+export default function GardenLockScreen({ initialTheme = "cherry" }: { initialTheme?: KeepsakeTheme }) {
   const [code, setCode] = useState("");
+  const [showCode, setShowCode] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -32,8 +35,9 @@ export default function GardenLockScreen() {
 
   return (
     <div className="garden-lock">
-      <div className="garden-lock__art" aria-hidden="true"><span>S</span></div>
+      <div className="garden-lock__art" aria-hidden="true"><span>S</span><p className="invitation-art__caption">A little piece of forever.</p></div>
       <div className="garden-lock__content">
+        <div className="garden-lock__theme"><ThemePicker initialTheme={initialTheme} /></div>
         <span className="garden-lock__icon"><LockKeyhole size={19} /></span>
         <p className="garden-kicker">An invitation for you</p>
         <h1>{unlocked ? "Welcome in." : "A little world awaits."}</h1>
@@ -42,9 +46,10 @@ export default function GardenLockScreen() {
           <form onSubmit={handleSubmit} className="garden-lock__form">
             <label htmlFor="birthday-code">Access code</label>
             <div className="garden-lock__input-row">
-              <input id="birthday-code" type="password" autoComplete="current-password" maxLength={128} required value={code} onChange={(event) => { setCode(event.target.value); setError(""); }} placeholder="••••" autoFocus aria-invalid={Boolean(error)} aria-describedby={error ? "birthday-code-error" : undefined} />
-              <button type="submit" disabled={pending} aria-label="Open birthday keepsake"><ArrowRight size={20} /></button>
+              <input id="birthday-code" type={showCode ? "text" : "password"} autoComplete="current-password" maxLength={128} required value={code} onChange={(event) => { setCode(event.target.value); setError(""); }} placeholder="••••" autoFocus aria-invalid={Boolean(error)} aria-describedby={error ? "birthday-code-error" : undefined} />
+              <button type="button" className="access-code__visibility" onClick={() => setShowCode(value => !value)} aria-label={showCode ? "Hide access code" : "Show access code"} aria-pressed={showCode}>{showCode ? <EyeOff size={20} /> : <Eye size={20} />}</button>
             </div>
+            <button className="garden-button invitation-submit" type="submit" disabled={pending || !code.trim()}>{pending ? "Opening your keepsake…" : "Open your keepsake"} <ArrowRight size={19} /></button>
             {error && <p id="birthday-code-error" role="alert" className="garden-lock__error">{error}</p>}
           </form>
         )}

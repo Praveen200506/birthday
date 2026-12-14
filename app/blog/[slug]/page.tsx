@@ -62,6 +62,7 @@ export default async function BlogPostPage({ params }: Props) {
             {post.coverImage && <div className="journal-article__cover"><Image src={post.coverImage} alt={post.title} fill sizes="(max-width: 900px) 90vw, 800px" /></div>}
             {post.excerpt && <p className="journal-article__lead">{post.excerpt}</p>}
             <div className="journal-article__prose"><MarkdownRenderer content={post.content} /></div>
+            <nav className="article-next" aria-label="Continue exploring"><Link href="/memories">Explore the memory room <ArrowUpRight size={17} /></Link><Link href="/letter">Read your letter <ArrowUpRight size={17} /></Link></nav>
             <footer className="journal-article__footer"><span>Made with care, for Sharmila.</span><Link href="/blog">More stories <ArrowUpRight size={17} /></Link></footer>
           </div>
         </article>

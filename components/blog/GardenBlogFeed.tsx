@@ -33,6 +33,8 @@ export default function GardenBlogFeed() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [sort, setSort] = useState("newest");
   const [dbConfigured, setDbConfigured] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,14 +49,14 @@ export default function GardenBlogFeed() {
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to open the journal."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [reload]);
 
   const filtered = posts.filter((post) => {
     const query = search.trim().toLowerCase();
     return (category === "All" || post.category.toLowerCase() === category.toLowerCase())
       && (!query || post.title.toLowerCase().includes(query) || post.excerpt.toLowerCase().includes(query));
-  });
-  const featured = category === "All" && !search.trim() ? filtered[0] : undefined;
+  }).sort((a,b) => (sort === "newest" ? -1 : 1) * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
+  const featured = category === "All" && !search.trim() && sort === "newest" ? filtered[0] : undefined;
   const others = featured ? filtered.slice(1) : filtered;
 
   return (
@@ -76,14 +78,15 @@ export default function GardenBlogFeed() {
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search stories" aria-label="Search stories" />
           </div>
         </div>
+        <div className="journal-results"><span role="status">{loading ? "Loading stories…" : filtered.length + " of " + posts.length + " stories"}</span><label className="keepsake-sort">Sort by <select value={sort} onChange={event => setSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>
         {loading ? <p className="journal-experience__empty" role="status">Opening the journal…</p>
-          : error ? <p className="journal-experience__empty" role="alert">{error}</p>
+          : error ? <div className="journal-experience__empty"><h2>Could not open the journal.</h2><p role="alert">{error}</p><button type="button" className="garden-button" onClick={() => { setError(null); setLoading(true); setReload(value => value + 1); }}>Try again</button></div>
           : filtered.length === 0 ? (
             <div className="journal-experience__empty">
               <span aria-hidden="true">✳</span>
               <h2>{search || category !== "All" ? "No stories match that search." : "The first page is still waiting."}</h2>
               <p>{!dbConfigured ? "The journal database needs to be connected before stories can be saved." : search || category !== "All" ? "Try a different word or category." : "When a story is published, it will appear here."}</p>
-              {(search || category !== "All") && <button type="button" onClick={() => { setSearch(""); setCategory("All"); }}>Clear filters</button>}
+              {(search || category !== "All") && <button type="button" onClick={() => { setSearch(""); setCategory("All"); setSort("newest"); }}>Clear filters</button>}
             </div>
           ) : (
             <div className="journal-experience__stories">

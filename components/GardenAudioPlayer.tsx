@@ -49,9 +49,9 @@ export default function GardenAudioPlayer() {
   };
 
   return (
-    <div className="site-audio">
+    <div className="site-audio site-audio--inline">
       <audio ref={audioRef} src={song.src} loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setPlaying(false)} />
-      <button type="button" onClick={toggle} aria-label={playing ? "Pause birthday music" : "Play birthday music"} aria-pressed={playing}>
+      <button type="button" onClick={toggle} aria-label={playing ? "Pause birthday music" : "Play birthday music"} aria-pressed={playing} title={playing ? "Pause music" : "Play music"}>
         <span className="site-audio__icon">{playing ? <Music2 size={18} /> : <VolumeX size={18} />}</span>
         <span><strong>{playing ? "Music on" : "Play music"}</strong><small>{song.label}</small></span>
       </button>
