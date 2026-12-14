@@ -1,70 +1,82 @@
-/* Shared semantic palette and editorial layout. */
-:root, html[data-theme="rose"] {
+/* Editorial palettes: neutral reading surfaces, a deliberate saturated signature, and true dark mode. */
+:root, html[data-theme="cherry"] {
   color-scheme: light;
-  --ks-canvas: #fff7f4;
-  --ks-surface: #fffdf9;
-  --ks-tint: #f5e5e8;
-  --ks-line: #d5bbc3;
-  --ks-ink: #3d2730;
-  --ks-muted: #6c505a;
-  --ks-accent: #873f5b;
-  --ks-hover: #71324b;
-  --ks-on: #fffaf7;
-  --ks-gold: #8a5b28;
-  --ks-deep: #35222b;
-  --ks-deeptext: #fff4ed;
-  --ks-art: #e8c9d3;
+  --ks-canvas: #fffcf8;
+  --ks-surface: #ffffff;
+  --ks-tint: #fff0f0;
+  --ks-line: #e8c6cb;
+  --ks-ink: #231d21;
+  --ks-muted: #66545b;
+  --ks-accent: #b31a39;
+  --ks-hover: #91152e;
+  --ks-on: #ffffff;
+  --ks-gold: #8a541f;
+  --ks-deep: #2e101c;
+  --ks-deeptext: #fff5ef;
+  --ks-art: #f5bbc9;
+  --ks-signature: #9d1231;
+  --ks-signaturetext: #fff1e6;
+  --ks-finalaccent: #ffb9ca;
 }
 
-html[data-theme="botanical"] {
+html[data-theme="cobalt"] {
   color-scheme: light;
-  --ks-canvas: #f4f6ee;
-  --ks-surface: #fdfcf5;
-  --ks-tint: #e5eadb;
-  --ks-line: #b9c6af;
-  --ks-ink: #273b2e;
-  --ks-muted: #4d6350;
-  --ks-accent: #3a6546;
-  --ks-hover: #2c5036;
-  --ks-on: #f9fbf1;
-  --ks-gold: #755728;
-  --ks-deep: #26382c;
-  --ks-deeptext: #f3f7e8;
-  --ks-art: #c8d7bd;
+  --ks-canvas: #fafbff;
+  --ks-surface: #ffffff;
+  --ks-tint: #e8eeff;
+  --ks-line: #c5d1f1;
+  --ks-ink: #17213d;
+  --ks-muted: #45536f;
+  --ks-accent: #2347c7;
+  --ks-hover: #17349f;
+  --ks-on: #ffffff;
+  --ks-gold: #775119;
+  --ks-deep: #13204a;
+  --ks-deeptext: #f5f7ff;
+  --ks-art: #b8c8ff;
+  --ks-signature: #2543be;
+  --ks-signaturetext: #f9f6ee;
+  --ks-finalaccent: #afc3ff;
 }
 
-html[data-theme="heirloom"] {
+html[data-theme="lagoon"] {
   color-scheme: light;
-  --ks-canvas: #faf3e6;
-  --ks-surface: #fffaf0;
-  --ks-tint: #eee1ce;
-  --ks-line: #d0bfa5;
-  --ks-ink: #433125;
-  --ks-muted: #6e5846;
-  --ks-accent: #925039;
-  --ks-hover: #793e2b;
-  --ks-on: #fffaf0;
-  --ks-gold: #805b27;
-  --ks-deep: #3c2c24;
-  --ks-deeptext: #fff2df;
-  --ks-art: #e3ccb0;
+  --ks-canvas: #f9fdfc;
+  --ks-surface: #ffffff;
+  --ks-tint: #e2f6f1;
+  --ks-line: #b2d7d0;
+  --ks-ink: #143b3b;
+  --ks-muted: #3c5f5c;
+  --ks-accent: #00685f;
+  --ks-hover: #005249;
+  --ks-on: #ffffff;
+  --ks-gold: #8b4d23;
+  --ks-deep: #073b3c;
+  --ks-deeptext: #f0fffa;
+  --ks-art: #9edfd0;
+  --ks-signature: #00675f;
+  --ks-signaturetext: #f4fffa;
+  --ks-finalaccent: #a1f0dc;
 }
 
-html[data-theme="midnight"] {
+html[data-theme="velvet"] {
   color-scheme: dark;
-  --ks-canvas: #1b2635;
-  --ks-surface: #243244;
-  --ks-tint: #2b3c50;
-  --ks-line: #55667b;
-  --ks-ink: #f3eadb;
-  --ks-muted: #c0c9d3;
-  --ks-accent: #e9c58d;
-  --ks-hover: #f3d9ac;
-  --ks-on: #202b38;
-  --ks-gold: #efd29a;
-  --ks-deep: #111b29;
-  --ks-deeptext: #f3eadb;
-  --ks-art: #344962;
+  --ks-canvas: #19151d;
+  --ks-surface: #211c28;
+  --ks-tint: #2d2434;
+  --ks-line: #68536d;
+  --ks-ink: #fff1ec;
+  --ks-muted: #d5becf;
+  --ks-accent: #ff9dad;
+  --ks-hover: #ffc2ca;
+  --ks-on: #311522;
+  --ks-gold: #ffd08b;
+  --ks-deep: #100d14;
+  --ks-deeptext: #fff1ec;
+  --ks-art: #553348;
+  --ks-signature: #6a2145;
+  --ks-signaturetext: #ffe8e8;
+  --ks-finalaccent: #ff9dad;
 }
 
 :root {
@@ -112,6 +124,7 @@ button:disabled { cursor: not-allowed; }
 .site-nav__error { color: var(--ks-ink); padding: 6px var(--ks-gutter); text-align: right; font-size: 13px; }
 .theme-picker { display: inline-flex; position: relative; align-items: center; gap: 6px; min-height: 44px; border: 1px solid var(--ks-line); border-radius: var(--ks-radius); padding-left: 10px; color: var(--ks-accent); background: var(--ks-surface); }
 .theme-picker select { appearance: none; min-height: 42px; padding: 0 27px 0 1px; font-size: 13px; font-weight: 700; color: var(--ks-ink); background: transparent; border: 0; }
+.theme-picker__swatch { width: 13px; height: 13px; flex: 0 0 13px; background: var(--ks-accent); border-radius: 50%; }
 .theme-picker option { color: var(--ks-ink); background: var(--ks-surface); }
 .theme-picker__chevron { position: absolute; right: 8px; pointer-events: none; }
 .garden-hero, .garden-note, .letter-experience, .wish-experience, .memory-experience, .journal-experience, .journal-article, .journal-lock, .author-login, .garden-lock { color: var(--ks-ink); background: var(--ks-canvas); }
@@ -169,7 +182,7 @@ button:disabled { cursor: not-allowed; }
 .journal-experience__filters button:hover, .journal-experience__filters button[aria-pressed="true"] { color: var(--ks-accent); border-color: var(--ks-accent); }
 .journal-experience__search { border-color: var(--ks-line); color: var(--ks-accent); min-height: 44px; }
 .journal-experience__search input { color: var(--ks-ink); font-size: 16px; }
-.journal-card__visual { color: var(--ks-accent); background: var(--ks-art); }
+.journal-card__visual { color: var(--ks-ink); background: var(--ks-art); }
 .journal-card--featured { background: var(--ks-surface); }
 .journal-card--featured .journal-card__body { padding: clamp(1.5rem, 4vw, 3rem); }
 .journal-article__hero > div { max-width: 830px; }
@@ -203,9 +216,9 @@ button:disabled { cursor: not-allowed; }
 .garden-lightbox__close, .garden-lightbox__previous, .garden-lightbox__next, .garden-lightbox__count, .memory-viewer__close, .memory-viewer__content { color: var(--ks-deeptext); }
 .garden-lightbox__close, .garden-lightbox__previous, .garden-lightbox__next, .memory-viewer__close, .wish-modal__close { min-width: 44px; min-height: 44px; }
 .garden-lock { overflow-y: auto; min-height: 100dvh; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
-.garden-lock__art { background: var(--ks-art); }
-.garden-lock__art::before, .garden-lock__art::after { border-color: var(--ks-line); }
-.garden-lock__art span { color: var(--ks-accent); }
+.garden-lock__art { background: var(--ks-signature); }
+.garden-lock__art::before, .garden-lock__art::after { border-color: color-mix(in srgb, var(--ks-signaturetext) 32%, transparent); }
+.garden-lock__art span { color: var(--ks-signaturetext); }
 .garden-lock__content { width: min(100%, 590px); padding: clamp(1.5rem, 5vw, 3.75rem); }
 .garden-lock__theme { display: flex; justify-content: flex-end; margin-bottom: 24px; }
 .garden-lock__icon, .author-login__icon { border-color: var(--ks-line); color: var(--ks-accent); margin-bottom: 20px; }
@@ -233,7 +246,7 @@ button:disabled { cursor: not-allowed; }
 .site-audio__icon { background: var(--ks-accent); color: var(--ks-on); }
 .site-audio button small { color: var(--ks-muted); }
 .keepsake-finale { background: var(--ks-deep); color: var(--ks-deeptext); }
-.keepsake-finale__accent { color: #efd29a; }
+.keepsake-finale__accent { color: var(--ks-finalaccent); }
 .keepsake-finale button:hover { background: color-mix(in srgb, var(--ks-deeptext) 10%, transparent); }
 
 @media (max-width: 1040px) {
@@ -294,4 +307,18 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .garden-hero__portrait, .garden-hero__title-line, .garden-hero__description, .garden-hero__actions { animation: none; }
   .garden-button, .theme-picker, .site-nav__link { transition: none; }
+}
+
+/* Saturated chapter navigation is balanced by neutral photograph and reading surfaces. */
+.garden-paths { background: var(--ks-signature); color: var(--ks-signaturetext); }
+.garden-paths .garden-kicker, .garden-paths__intro h2, .garden-paths__list a, .garden-paths__list span, .garden-paths__list svg { color: var(--ks-signaturetext); }
+.garden-paths__list, .garden-paths__list a, .garden-paths__list a:first-child { border-color: color-mix(in srgb, var(--ks-signaturetext) 35%, transparent); }
+.garden-paths__list a:hover { background: color-mix(in srgb, var(--ks-signaturetext) 10%, transparent); }
+.garden-paths :focus-visible { outline-color: var(--ks-signaturetext); }
+.garden-hero__portrait { box-shadow: 12px 12px 0 var(--ks-art); }
+@media (max-width: 700px) {
+  .garden-hero__portrait { box-shadow: 9px 9px 0 var(--ks-art); }
+}
+@media (max-width: 380px) {
+  .theme-picker__swatch { display: none; }
 }

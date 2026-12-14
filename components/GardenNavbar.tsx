@@ -7,7 +7,7 @@ import { birthdayConfig } from "@/data/birthdayConfig";
 import type { KeepsakeTheme } from "@/lib/keepsakeTheme";
 import ThemePicker from "./ThemePicker";
 
-export default function GardenNavbar({ initialTheme = "rose" }: { initialTheme?: KeepsakeTheme }) {
+export default function GardenNavbar({ initialTheme = "cherry" }: { initialTheme?: KeepsakeTheme }) {
   const pathname = usePathname();
   const [locking, setLocking] = useState(false);
   const [error, setError] = useState("");

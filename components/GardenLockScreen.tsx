@@ -5,7 +5,7 @@ import { ArrowRight, LockKeyhole } from "lucide-react";
 import ThemePicker from "./ThemePicker";
 import type { KeepsakeTheme } from "@/lib/keepsakeTheme";
 
-export default function GardenLockScreen({ initialTheme = "rose" }: { initialTheme?: KeepsakeTheme }) {
+export default function GardenLockScreen({ initialTheme = "cherry" }: { initialTheme?: KeepsakeTheme }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);

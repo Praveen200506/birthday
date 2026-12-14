@@ -10,7 +10,10 @@ function luminance(hex) {
 test("valid theme IDs and fallback", () => {
   assert.equal(new Set(themes.map(t => t.id)).size,4);
   for (const theme of themes) assert.equal(resolveTheme(theme.id),theme.id);
-  for (const value of [null,undefined,"","invalid","ROSE"]) assert.equal(resolveTheme(value),"rose");
+  assert.equal(resolveTheme("midnight"),"velvet");
+  assert.equal(resolveTheme("botanical"),"lagoon");
+  assert.equal(resolveTheme("rose"),"cherry");
+  for (const value of [null,undefined,"","invalid","ROSE"]) assert.equal(resolveTheme(value),"cherry");
 });
 test("semantic text pairs meet 4.5:1 contrast", () => {
   const css = readFileSync(new URL("../app/keepsake-design.css", import.meta.url),"utf8");
@@ -18,7 +21,7 @@ test("semantic text pairs meet 4.5:1 contrast", () => {
     const block = css.split('html[data-theme="' + id + '"] {')[1]?.split("}")[0];
     assert.ok(block,id);
     const colors = Object.fromEntries([...block.matchAll(/--ks-([a-z]+):\s*(#[a-f0-9]{6});/g)].map(m => [m[1],m[2]]));
-    for (const [a,b] of [["ink","canvas"],["ink","surface"],["ink","tint"],["muted","canvas"],["muted","surface"],["muted","tint"],["accent","canvas"],["accent","surface"],["accent","tint"],["on","accent"],["on","hover"],["deeptext","deep"]]) {
+    for (const [a,b] of [["ink","canvas"],["ink","surface"],["ink","tint"],["muted","canvas"],["muted","surface"],["muted","tint"],["accent","canvas"],["accent","surface"],["accent","tint"],["on","accent"],["on","hover"],["deeptext","deep"],["ink","art"],["signaturetext","signature"],["finalaccent","deep"],["gold","canvas"],["gold","tint"]]) {
       assert.ok(colors[a] && colors[b], id + ": missing token");
       const x=luminance(colors[a]),y=luminance(colors[b]);
       assert.ok((Math.max(x,y)+.05)/(Math.min(x,y)+.05)>=4.5,id+": "+a+"/"+b);

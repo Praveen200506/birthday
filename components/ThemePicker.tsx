@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Palette, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { themes, resolveTheme, THEME_COOKIE, type KeepsakeTheme } from "@/lib/keepsakeTheme";
 
-export default function ThemePicker({ initialTheme = "rose" }: { initialTheme?: KeepsakeTheme }) {
+export default function ThemePicker({ initialTheme = "cherry" }: { initialTheme?: KeepsakeTheme }) {
   const [theme, setTheme] = useState(initialTheme);
   function changeTheme(value: string) {
     const next = resolveTheme(value);
@@ -14,7 +14,7 @@ export default function ThemePicker({ initialTheme = "rose" }: { initialTheme?: 
   }
   return (
     <label className="theme-picker">
-      <Palette size={16} aria-hidden="true" />
+      <span className="theme-picker__swatch" aria-hidden="true" />
       <select aria-label="Website theme" value={theme} onChange={event => changeTheme(event.target.value)}>
         {themes.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
       </select>

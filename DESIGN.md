@@ -5,10 +5,12 @@ An intimate editorial photo album, not a SaaS dashboard. Let the photographs, le
 
 ## Creative directions
 Four directions share content and interaction patterns:
-- Rose: romantic ivory, soft rose and berry.
-- Botanical: linen, muted fern and evergreen.
-- Heirloom: parchment, terracotta and warm brass.
-- Midnight: ink blue, champagne and ivory.
+- Cherry (default): warm white, vivid cherry red, near-black ink; inspired by bold fashion editorial layouts.
+- Cobalt: porcelain white, saturated ultramarine, cool ink; playful and contemporary.
+- Lagoon: clear white, jewel teal and deep blue-green; fresh rather than dusty botanical.
+- Velvet: near-black plum, coral blush and warm ivory; cinematic dark mode.
+
+Keep the canvas neutral and let photography stand out. Reserve saturated color for the invitation artwork, chapter navigation, buttons and a few editorial accents. The dark theme uses genuinely dark neutral surfaces, not a desaturated blue wash. All 68 semantic text pairs are checked for a 4.5:1 minimum; full rendered contrast remains a separate check.
 
 ## System
 Semantic CSS colors in app/keepsake-design.css; shared 1240px rail, fluid 18–48px gutters, section rhythm, 6px control corners and responsive grids. Bodoni Moda for editorial headings, Nunito Sans for controls and body. Native theme select, visible keyboard focus, 44px navigation targets, reduced motion, and no theme flash through server-rendered preference cookie. Keep meaningful letter, mascot and candle motion. No new dependencies or environment variables.
