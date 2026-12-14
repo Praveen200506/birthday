@@ -200,3 +200,7 @@ Images stored in a public bucket can be opened by anyone who knows their public 
 Choose Cherry, Marigold, Lavender or Velvet on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.
 
 The appearance menu offers visual swatches. The home chapter links, searchable and sortable memories, keyboard-accessible photograph viewers, direct-read letter alternative, candle progress, and journal sorting/retry are available in all four themes.
+
+
+## Companion wardrobe
+Choose **Classic, Cherry, Marigold, Lavender or Velvet** from Appearance → Choose mascot, or the companion’s own action menu. The mascot selection is saved independently of the theme in a first-party cookie. Classic remains the default and retains the original 48-frame sprites. The four approved illustrations are optimized transparent WebP cutouts, rendered with state-specific whole-body motion; the roaming controller, drag, hints, walking/running, following, rest and wake commands are shared. Their animation is not yet equivalent to the classic articulated limb frames. Full pose sheets would be needed for that. The companion stays hidden on the letter page, as in the original site. Verify all actions, reload persistence, mobile touch, reduced motion and fallback to classic in the preview.

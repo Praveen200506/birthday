@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Shirt } from "lucide-react";
 import { themes, resolveTheme, THEME_COOKIE, type KeepsakeTheme } from "@/lib/keepsakeTheme";
+
+import { useCompanionWardrobe } from "./CompanionWardrobe";
+import { getMascotOutfit } from "@/lib/mascotWardrobe";
 
 const samples: Record<KeepsakeTheme, { colors: string[]; note: string }> = {
   cherry: { colors: ["#fffcf8","#f5bbc9","#b31a39"], note: "Cherry red and warm ivory" },
@@ -11,6 +14,7 @@ const samples: Record<KeepsakeTheme, { colors: string[]; note: string }> = {
 };
 export default function ThemePicker({ initialTheme = "cherry" }: { initialTheme?: KeepsakeTheme }) {
   const [theme, setTheme] = useState(initialTheme);
+  const wardrobe = useCompanionWardrobe();
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function outside(event: PointerEvent) {
@@ -21,12 +25,13 @@ export default function ThemePicker({ initialTheme = "cherry" }: { initialTheme?
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, []);
-  function changeTheme(value: KeepsakeTheme) {
-    const next = resolveTheme(value);
-    document.documentElement.dataset.theme = next;
-    document.cookie = THEME_COOKIE + "=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax" +
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.cookie = THEME_COOKIE + "=" + theme + "; Path=/; Max-Age=31536000; SameSite=Lax" +
       (window.location.protocol === "https:" ? "; Secure" : "");
-    setTheme(next);
+  }, [theme]);
+  function changeTheme(value: KeepsakeTheme) {
+    setTheme(resolveTheme(value));
     details.current?.removeAttribute("open");
     details.current?.querySelector("summary")?.focus();
   }
@@ -54,6 +59,11 @@ export default function ThemePicker({ initialTheme = "cherry" }: { initialTheme?
             </button>
           ))}
         </div>
+        {wardrobe && <button type="button" className="theme-menu__wardrobe" onClick={() => {
+          details.current?.removeAttribute("open");
+          details.current?.querySelector("summary")?.focus();
+          wardrobe.openWardrobe();
+        }}><Shirt size={20} aria-hidden="true" /><span><strong>Choose mascot</strong><small>{getMascotOutfit(wardrobe.outfit).label} selected</small></span><ChevronDown size={15} aria-hidden="true" /></button>}
       </div>
     </details>
   );

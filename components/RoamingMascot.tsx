@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { birthdayConfig } from "@/data/birthdayConfig";
 import { Sparkles, X, SlidersHorizontal } from "lucide-react";
-import MascotSprite from "./MascotSprite";
+import CompanionSprite from "./CompanionSprite";
+import { useCompanionWardrobe } from "./CompanionWardrobe";
+import { Shirt } from "lucide-react";
 import type { PetState } from "@/lib/mascotAnimation";
 
 type Point = { x: number; y: number };
@@ -23,6 +25,9 @@ const randomBetween = (min: number, max: number) => min + Math.random() * (max -
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 
 export default function RoamingMascot() {
+  const wardrobe = useCompanionWardrobe();
+  const wardrobeOpen = wardrobe?.open ?? false;
+  const wardrobeOpenRef = useRef(wardrobeOpen);
   const [messageText, setMessageText] = useState<string | null>(null);
   const [messageIndex, setMessageIndex] = useState(0);
   const [hintPlacement, setHintPlacement] = useState({ left: 0, top: 0 });
@@ -87,6 +92,7 @@ export default function RoamingMascot() {
     roamingPausedRef.current = roamingPaused;
   }, [roamingPaused]);
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
+  useEffect(() => { wardrobeOpenRef.current = wardrobeOpen; }, [wardrobeOpen]);
   useEffect(() => { hintOpenRef.current = messageText !== null; }, [messageText]);
   useEffect(() => { reducedMotionRef.current = Boolean(reducedMotion); }, [reducedMotion]);
   useEffect(() => {
@@ -238,7 +244,7 @@ export default function RoamingMascot() {
       lastFrameRef.current = now;
 
       travellingRef.current = false;
-      if (roamingPausedRef.current || pointerOverRef.current || menuOpenRef.current || hintOpenRef.current || reducedMotionRef.current) {
+      if (roamingPausedRef.current || pointerOverRef.current || menuOpenRef.current || hintOpenRef.current || wardrobeOpenRef.current || reducedMotionRef.current) {
         rafRef.current = requestAnimationFrame(tick);
         return;
       }
@@ -408,7 +414,7 @@ export default function RoamingMascot() {
     if (!menuOpen && petRef.current) {
       const rect = petRef.current.getBoundingClientRect();
       const menuWidth = 160;
-      const menuHeight = 340;
+      const menuHeight = Math.min(410, Math.max(100, window.innerHeight - 16));
       const gap = 8;
       const availableLeft = rect.left >= menuWidth + gap;
       const availableRight = window.innerWidth - rect.right >= menuWidth + gap;
@@ -417,7 +423,7 @@ export default function RoamingMascot() {
         : availableRight
           ? rect.right + gap
           : Math.min(Math.max(rect.right + gap, gap), window.innerWidth - menuWidth - gap);
-      const top = Math.min(Math.max(rect.top + 16, gap), window.innerHeight - menuHeight - gap);
+      const top = Math.max(gap, Math.min(Math.max(rect.top + 16, gap), window.innerHeight - menuHeight - gap));
       setMenuPlacement({ left: left - rect.left, top: top - rect.top });
     }
     setMenuOpen((open) => !open);
@@ -510,7 +516,7 @@ export default function RoamingMascot() {
             className="group flex w-full cursor-grab flex-col items-center rounded-3xl p-1 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8c3d61]"
           >
             <div className={`chibi-pet-sprite chibi-pet-${petState} ${reducedMotion ? "chibi-pet-reduced" : ""}`} data-facing={facingLeft ? "left" : "right"} data-pose={petState}>
-              <MascotSprite key={petMotion.version} state={petState} facingLeft={facingLeft} reducedMotion={Boolean(reducedMotion)} travelling={travellingRef} />
+              <CompanionSprite key={petMotion.version} outfit={wardrobe?.outfit ?? "classic"} state={petState} facingLeft={facingLeft} reducedMotion={Boolean(reducedMotion)} travelling={travellingRef} />
               <span className="pointer-events-none absolute -bottom-1 left-1/2 h-4 w-16 -translate-x-1/2 rounded-[50%] bg-[#5D344A]/20 blur-md" />
               <Sparkles className="pointer-events-none absolute right-0 top-[27%] z-20 h-4 w-4 text-[#DDA35F] drop-shadow" />
               <span className="pointer-events-none absolute left-0 top-[42%] z-20 h-2 w-2 rounded-full bg-white/70 blur-[1px]" />
@@ -520,10 +526,10 @@ export default function RoamingMascot() {
             </span>
             <span className="mt-1 text-[9px] font-semibold text-[#4b2840]/70 opacity-0 transition-opacity group-hover:opacity-100">drag · tap · choose an action</span>
           </button>
-          <button type="button" data-pet-menu onPointerDown={(event) => event.stopPropagation()} onClick={togglePetMenu} aria-label="Choose a companion action" aria-expanded={menuOpen} className="absolute right-0 top-2 z-20 grid h-8 w-8 place-items-center rounded-full border border-[#8c3d61] bg-[#4b2840] text-[#fffaf7] shadow-md transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6814C]"><SlidersHorizontal size={15} /></button>
+          <button type="button" data-pet-menu onPointerDown={(event) => event.stopPropagation()} onClick={togglePetMenu} aria-label="Choose a companion action or outfit" aria-expanded={menuOpen} className="absolute right-0 top-2 z-20 grid h-8 w-8 place-items-center rounded-full border border-[#8c3d61] bg-[#4b2840] text-[#fffaf7] shadow-md transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6814C]"><SlidersHorizontal size={15} /></button>
           <AnimatePresence>
             {menuOpen && (
-              <motion.div data-pet-menu role="menu" style={menuPlacement} initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.96 }} className="absolute flex w-40 flex-col gap-1 rounded-md border border-[#c98da5] bg-[#fff3f1] p-2 text-left shadow-[0_12px_36px_rgba(16,44,43,.22)]">
+              <motion.div data-pet-menu role="menu" style={menuPlacement} initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.96 }} className="pet-action-menu absolute flex w-40 flex-col gap-1 rounded-md border border-[#c98da5] bg-[#fff3f1] p-2 text-left shadow-[0_12px_36px_rgba(16,44,43,.22)]">
                 <p className="px-2 pb-1 text-[10px] font-extrabold text-[#8c3d61]">Nandhuuuu’s actions</p>
                 {[
                   [roamingPaused ? "Resume roaming" : "Pause roaming", "pause"],
@@ -533,6 +539,13 @@ export default function RoamingMascot() {
                 ].map(([label, action]) => (
                   <button key={action} type="button" role="menuitem" onPointerDown={(event) => event.stopPropagation()} onClick={() => runPetAction(action as "pause" | "follow" | "walk" | "run" | "sit" | "sleep" | "jump" | "wake")} className="rounded-sm px-2 py-1.5 text-left text-[11px] font-semibold text-[#4b2840] transition-colors hover:bg-[#f4dae3]">{label}</button>
                 ))}
+                {wardrobe && <button type="button" role="menuitem" className="pet-wardrobe-action" onPointerDown={event => event.stopPropagation()} onClick={() => {
+                  setMenuOpen(false);
+                  setMessageText(null);
+                  pointerOverRef.current = false;
+                  petRef.current?.querySelector<HTMLButtonElement>("button[data-pet-menu]")?.focus();
+                  wardrobe.openWardrobe();
+                }}><Shirt size={15} aria-hidden="true" /> Change mascot</button>}
                 <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={() => setMenuOpen(false)} className="mt-1 rounded-sm bg-[#8c3d61] px-2 py-1.5 text-[11px] font-bold text-white">Close menu</button>
               </motion.div>
             )}
