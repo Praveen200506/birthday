@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { needsUnoptimizedImage } from "@/lib/galleryImage";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, X, Images, Mail, Cake, BookOpen } from "lucide-react";
@@ -123,7 +124,7 @@ export default function BirthdayHome({ images }: Props) {
         <div className="garden-gallery__grid">
           {(showAllPhotos ? galleryPhotos : galleryPhotos.slice(0, 8)).map((src, index) => (
             <button type="button" className="garden-gallery__item" key={src} onClick={() => setSelectedPhoto(index + 1)} aria-label={"Open birthday photograph " + (index + 1)}>
-              <Image src={src} alt={"A photograph from Sharmila's birthday album, number " + (index + 1)} fill unoptimized={src.startsWith("http")} sizes="(max-width: 650px) 45vw, (max-width: 1100px) 30vw, 23vw" />
+              <Image src={src} alt={"A photograph from Sharmila's birthday album, number " + (index + 1)} fill unoptimized={needsUnoptimizedImage(src)} sizes="(max-width: 650px) 45vw, (max-width: 1100px) 30vw, 23vw" />
             </button>
           ))}
         </div>
@@ -155,7 +156,7 @@ export default function BirthdayHome({ images }: Props) {
           <button type="button" className="garden-lightbox__close" onClick={() => setSelectedPhoto(null)} aria-label="Close photograph"><X size={21} /></button>
           <button type="button" className="garden-lightbox__previous" onClick={(event) => { event.stopPropagation(); setSelectedPhoto((selectedPhoto - 1 + allPhotos.length) % allPhotos.length); }} aria-label="Previous photograph">‹</button>
           <div className="garden-lightbox__image" onClick={(event) => event.stopPropagation()}>
-            <Image src={allPhotos[selectedPhoto]} alt={"Birthday photograph " + (selectedPhoto + 1)} fill unoptimized={allPhotos[selectedPhoto].startsWith("http")} sizes="90vw" />
+            <Image src={allPhotos[selectedPhoto]} alt={"Birthday photograph " + (selectedPhoto + 1)} fill unoptimized={needsUnoptimizedImage(allPhotos[selectedPhoto])} sizes="90vw" />
           </div>
           <button type="button" className="garden-lightbox__next" onClick={(event) => { event.stopPropagation(); setSelectedPhoto((selectedPhoto + 1) % allPhotos.length); }} aria-label="Next photograph">›</button>
           <p className="garden-lightbox__count" aria-live="polite">{selectedPhoto + 1} / {allPhotos.length}</p>
