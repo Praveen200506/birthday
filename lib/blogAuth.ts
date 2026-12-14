@@ -12,6 +12,11 @@ const rateLimits = new Map<string, RateLimitEntry>();
 
 export const checkRateLimit = (key: string, maxAttempts = 5, windowMs = 60000): { allowed: boolean; remaining: number } => {
   const now = Date.now();
+  // Bound process-local memory; distributed enforcement still belongs at the edge.
+  if (rateLimits.size >= 10000) {
+    for (const [id, value] of rateLimits) if (value.resetAt <= now) rateLimits.delete(id);
+    if (rateLimits.size >= 10000 && !rateLimits.has(key)) return { allowed: false, remaining: 0 };
+  }
   const entry = rateLimits.get(key);
 
   if (!entry || now > entry.resetAt) {
@@ -96,9 +101,11 @@ const createSignedToken = (payload: object, secret: string, expiresInMs: number)
 /**
  * Verify and decode a cryptographically signed session token
  */
-const verifySignedToken = (token: string, secret: string): boolean => {
+const verifySignedToken = (token: string, secret: string, role: "reader" | "admin"): boolean => {
   if (!token || !token.includes(".")) return false;
-  const [dataBase64, signature] = token.split(".");
+  const parts = token.split(".");
+  if (parts.length !== 2 || token.length > 2048) return false;
+  const [dataBase64, signature] = parts;
   if (!dataBase64 || !signature) return false;
 
   try {
@@ -113,7 +120,7 @@ const verifySignedToken = (token: string, secret: string): boolean => {
     const jsonStr = Buffer.from(dataBase64, "base64url").toString("utf8");
     const payload = JSON.parse(jsonStr);
 
-    if (!payload.exp || Date.now() > payload.exp) {
+    if (payload.role !== role || !Number.isSafeInteger(payload.exp) || Date.now() >= payload.exp) {
       return false;
     }
 
@@ -138,7 +145,7 @@ export const getBlogReaderSessionToken = (): string => {
 export const verifyBlogReaderSession = (token?: string | null): boolean => {
   if (!token) return false;
   const secret = process.env.BLOG_SESSION_SECRET?.trim();
-  return Boolean(secret && secret.length >= 32 && verifySignedToken(token, secret));
+  return Boolean(secret && secret.length >= 32 && verifySignedToken(token, secret, "reader"));
 };
 
 /**
@@ -156,7 +163,7 @@ export const getBlogAdminSessionToken = (): string => {
 export const verifyBlogAdminSession = (token?: string | null): boolean => {
   if (!token) return false;
   const secret = process.env.BLOG_ADMIN_SESSION_SECRET?.trim();
-  return Boolean(secret && secret.length >= 32 && verifySignedToken(token, secret));
+  return Boolean(secret && secret.length >= 32 && verifySignedToken(token, secret, "admin"));
 };
 
 export { BLOG_SESSION_COOKIE, BLOG_ADMIN_SESSION_COOKIE };

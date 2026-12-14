@@ -169,11 +169,28 @@ The Memories page starts empty and now reads its memories from PostgreSQL. The a
    npx prisma db push
    ```
    The `Memory` table must exist before uploads can be saved. Run these commands in an environment with the correct `DATABASE_URL`; do not add schema-push to the Vercel build command.
-4. Configure `BLOG_ADMIN_PASSWORD_HASH` and `BLOG_ADMIN_SESSION_SECRET` in production. The password hash can be generated with `node scripts/generate-pin-hash.mjs yourSecretPassword`; use a random session secret of at least 32 characters. Memory upload endpoints fail closed in production if these are not configured.
+4. Configure the website access hash and session secret as documented below. Memory reads and uploads require a valid website session. Journal author credentials are separate.
 5. Set the Storage bucket's maximum file size to **15 MB or less** and restrict allowed MIME types to `image/jpeg`, `image/png`, `image/webp`, and `image/gif`.
 
 ### Add a memory
 
-Sign in through **Journal → Admin Moderation Login**, then open **Memories** and choose **Add a memory**. Choose an image (JPG, PNG, WebP, or GIF, up to 8 MB), enter a title and optional caption, and save it. The gallery is no longer seeded from the old hard-coded image list.
+Unlock the website, then open **Memories** and choose **Add a memory**. Choose an image (JPG, PNG, WebP, or GIF, up to 15 MB), enter a title and optional caption, and save it. The gallery is no longer seeded from the old hard-coded image list.
 
-Images stored in a public bucket can be opened by anyone who knows their public URL. The gallery's global PIN screen is a user-interface gate, not private storage access control.
+Images stored in a public bucket can be opened by anyone who knows their public URL. The server-side website session protects the gallery APIs, not independently public storage URLs.
+
+
+## Website access control — required before deployment
+
+1. Choose a **new** private access code (prefer a long, unique passphrase; the previous client-side code is not secret).
+2. Run `node scripts/generate-site-access-hash.mjs '<new private access code>'` locally, and set its output as `SITE_ACCESS_HASH` in Vercel and local .env. Do not commit the code or output.
+3. Set `SITE_SESSION_SECRET` to a new random secret (e.g. `openssl rand -hex 32`). Keep it separate from journal session secrets.
+4. Configure both variables for Preview and Production **before merging**, and verify the preview. The website intentionally fails closed without them.
+5. Keep Supabase bucket file-size and MIME restrictions enabled. The gallery now uploads directly with a signed token, avoiding the Vercel request body limit. Metadata finalization checks storage metadata and is idempotent; periodically remove confirmed orphaned objects after a grace period.
+
+### Remaining security work
+
+- The website session expires after 24 hours and the navigation Lock button also clears journal sessions. The original four-digit date was publicly committed; rotate it.
+- Public repository assets, static files and existing public Supabase object URLs remain accessible independently of the website. For actual photo privacy, migrate personal assets to a separate private bucket and return short-lived signed read URLs; remove public copies and review repository history. This PR does not move or delete existing data.
+- Rate limiting is still process-local. Configure a distributed limiter or Vercel firewall rate-limit rules for site and journal authentication, uploads and visitor notifications before relying on this for sensitive content.
+- Journal hashes are unchanged for compatibility; migrate legacy password hashes separately. Visitor email notifications run only after website unlock; inform visitors about analytics and notifications.
+- Test the preview: unauthenticated protected pages redirect to /unlock and protected APIs return 401; correct code unlocks; journal articles require journal authentication; upload a test image above 4.5 MB and below 15 MB; lock again and verify session expiry. Review CI before merging.

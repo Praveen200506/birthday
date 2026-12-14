@@ -30,13 +30,16 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Validate Prisma schema
         run: npx prisma validate
 
       - name: Run ESLint
         run: npm run lint
+
+      - name: Run unit tests
+        run: node --experimental-strip-types --test tests/*.test.mjs
 
       - name: Build production application
         run: npm run build

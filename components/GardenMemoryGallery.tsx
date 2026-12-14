@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, Plus, Shuffle, Upload, X } from "lucide-react";
 
@@ -69,11 +70,22 @@ export default function GardenMemoryGallery() {
     setError(null);
     setNotice(null);
     try {
-      const body = new FormData();
-      body.set("file", file);
-      body.set("title", title.trim());
-      body.set("caption", caption.trim());
-      const response = await fetch("/api/memories/upload", { method: "POST", body });
+      const prepared = await fetch("/api/memories/upload-url", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: file.type, size: file.size }),
+      });
+      const upload = await prepared.json();
+      if (!prepared.ok || !upload.success) throw new Error(upload.message || "Could not prepare upload.");
+      const supabase = createClient(upload.supabaseUrl, upload.anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const { error: uploadError } = await supabase.storage.from(upload.bucket)
+        .uploadToSignedUrl(upload.path, upload.token, file, { contentType: file.type });
+      if (uploadError) throw new Error("Could not upload the photograph. Please try again.");
+      const response = await fetch("/api/memories", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim(), caption: caption.trim(), storagePath: upload.path }),
+      });
       const data = await response.json();
       if (!response.ok || !data.success || !data.memory?.imageUrl) throw new Error(data.message || "Could not save this memory.");
       setMemories((current) => [data.memory as Memory, ...current]);
