@@ -459,3 +459,9 @@ html, body { overflow-x: clip; }
 .companion-wardrobe :focus-visible { outline-color: var(--ks-accent); }
 @media (max-width: 700px) { .companion-wardrobe__grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 420px) { .companion-wardrobe__grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Keep the legacy-site link reachable on narrow navigation rows. */
+.site-nav__link--legacy { white-space: nowrap; }
+@media (max-width: 700px) {
+  .site-nav__links { flex-wrap: wrap; justify-content: center; column-gap: 10px; row-gap: 0; }
+}

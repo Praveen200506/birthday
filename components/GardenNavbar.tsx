@@ -37,6 +37,7 @@ export default function GardenNavbar({ initialTheme = "cherry" }: { initialTheme
             const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/");
             return <Link key={item.href} href={item.href} className="site-nav__link" aria-current={active ? "page" : undefined}>{item.label === "Blog" ? "Journal" : item.label}</Link>;
           })}
+          <a href="https://sharmilakuna3001.vercel.app" className="site-nav__link site-nav__link--legacy">Old website</a>
         </nav>
         <div className="site-nav__actions">
           <ThemePicker initialTheme={initialTheme} />
