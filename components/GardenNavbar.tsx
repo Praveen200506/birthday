@@ -23,6 +23,10 @@ export default function GardenNavbar() {
               </Link>
             );
           })}
+          <button type="button" className="site-nav__link" onClick={async () => {
+            const response = await fetch("/api/site-auth", { method: "DELETE" });
+            if (response.ok) window.location.replace("/unlock");
+          }}>Lock</button>
           <a className="site-nav__link site-nav__link--first-site" href="https://sharmilakuna3001.vercel.app/">
             Visit the first website
           </a>

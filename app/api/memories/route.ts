@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
 import { prisma, isDatabaseConfigured, withDbTimeout } from "@/lib/db";
 import { checkRateLimit } from "@/lib/blogAuth";
 import {
   createMemoryStorageClient,
   getMemoryStorageConfig,
+  MAX_MEMORY_IMAGE_BYTES,
+  MEMORY_IMAGE_TYPES,
 } from "@/lib/memoryStorage";
 
 export const runtime = "nodejs";
@@ -26,7 +29,10 @@ function checkPublicSubmission(request: NextRequest): NextResponse | null {
   return null;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (!verifySiteSession(request.cookies.get(SITE_SESSION_COOKIE)?.value)) {
+    return NextResponse.json({ success: false, message: "Website authentication required." }, { status: 401 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { success: false, message: "The memories database is not configured." },
@@ -63,6 +69,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySiteSession(request.cookies.get(SITE_SESSION_COOKIE)?.value)) {
+    return NextResponse.json({ success: false, message: "Website authentication required." }, { status: 401 });
+  }
   const blocked = checkPublicSubmission(request);
   if (blocked) return blocked;
 
@@ -132,19 +141,30 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!uploadedObjects?.some((object) => object.name === fileName)) {
+  const uploaded = uploadedObjects?.find((object) => object.name === fileName);
+  if (!uploaded) {
     return NextResponse.json(
       { success: false, message: "The uploaded image was not found in Supabase Storage. Please try again." },
       { status: 400 },
     );
   }
 
+  const metadata = uploaded.metadata;
+  const size = Number(metadata?.size);
+  const contentType = typeof metadata?.mimetype === "string" ? metadata.mimetype : "";
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_MEMORY_IMAGE_BYTES ||
+      !Object.hasOwn(MEMORY_IMAGE_TYPES, contentType) ||
+      MEMORY_IMAGE_TYPES[contentType] !== pathMatch[2].toLowerCase()) {
+    return NextResponse.json({ success: false, message: "Invalid uploaded image size or format." }, { status: 400 });
+  }
   const imageUrl = storage.storage.from(storageConfig.bucket).getPublicUrl(storagePath).data.publicUrl;
 
   try {
     const memory = await withDbTimeout(
-      prisma.memory.create({
-        data: { title, caption, imageUrl, storagePath },
+      prisma.memory.upsert({
+        where: { storagePath },
+        create: { title, caption, imageUrl, storagePath },
+        update: {},
         select: {
           id: true,
           title: true,
@@ -160,17 +180,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Failed to save memory metadata:", error);
 
-    // Roll back the uploaded object on a definite database failure, so the
-    // bucket does not fill with orphaned files when the schema is missing.
-    const message = error instanceof Error ? error.message : "";
-    if (!/timed out/i.test(message)) {
-      const { error: cleanupError } = await storage.storage
-        .from(storageConfig.bucket)
-        .remove([storagePath]);
-      if (cleanupError) {
-        console.error("Memory upload cleanup failed:", cleanupError.message);
-      }
-    }
+    // Keep the object for a retry: a timed-out or duplicate database write may have succeeded.
 
     return NextResponse.json(
       {

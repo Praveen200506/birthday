@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
 import { randomUUID } from "node:crypto";
 import { checkRateLimit } from "@/lib/blogAuth";
 import { isDatabaseConfigured } from "@/lib/db";
@@ -12,6 +13,9 @@ import {
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  if (!verifySiteSession(request.cookies.get(SITE_SESSION_COOKIE)?.value)) {
+    return NextResponse.json({ success: false, message: "Website authentication required." }, { status: 401 });
+  }
   const origin = request.headers.get("origin");
   const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host");
   if (origin) {

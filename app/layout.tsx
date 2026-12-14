@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Nunito_Sans } from "next/font/google";
 import GardenNavbar from "@/components/GardenNavbar";
+import GardenLockScreen from "@/components/GardenLockScreen";
 import GardenAudioPlayer from "@/components/GardenAudioPlayer";
-import GlobalLockWrapper from "@/components/GlobalLockWrapper";
+import { cookies } from "next/headers";
+import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
 import "./globals.css";
 import "./experience.css";
 
@@ -21,6 +23,7 @@ const nunito = Nunito_Sans({
 export const metadata: Metadata = {
   title: birthdayConfig.site.title,
   description: birthdayConfig.site.description,
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -37,29 +40,32 @@ import RoamingMascot from "@/components/RoamingMascot";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jar = await cookies();
+  const unlocked = verifySiteSession(jar.get(SITE_SESSION_COOKIE)?.value);
   return (
     <html lang="en" className="h-full w-full overflow-x-hidden">
       <body
         className={`${bodoni.variable} ${nunito.variable} min-h-[100dvh] w-full max-w-full overflow-x-hidden font-sans antialiased`}
       >
-        <VisitorTracker />
-        <Analytics />
-        <SpeedInsights />
-
-        <GlobalLockWrapper>
-          <FinalScene />
-          <GardenAudioPlayer />
-          <RoamingMascot />
-          <main className="relative min-h-[100dvh] w-full">
-            {children}
-          </main>
-          <GardenNavbar />
-        </GlobalLockWrapper>
+        {unlocked ? (
+          <>
+            <VisitorTracker />
+            <Analytics />
+            <SpeedInsights />
+            <FinalScene />
+            <GardenAudioPlayer />
+            <RoamingMascot />
+            <div className="relative min-h-[100dvh] w-full">{children}</div>
+            <GardenNavbar />
+          </>
+        ) : (
+          <GardenLockScreen />
+        )}
       </body>
     </html>
   );

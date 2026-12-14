@@ -73,16 +73,16 @@ export async function GET(req: NextRequest) {
   } catch (error: unknown) {
     console.error("Error fetching blog posts (database unreachable or connecting):", (error as Error)?.message || error);
     return NextResponse.json({
-      success: true,
+      success: false,
       posts: [],
       dbConfigured: true,
       dbError: true,
       message: "Database is connecting or temporarily unreachable.",
-    });
+    }, { status: 503 });
   }
 }
 
-// POST /api/blog/posts - Create post (Anyone with Blog PIN / access)
+// POST /api/blog/posts - Create post (Admin only)
 export async function POST(req: NextRequest) {
   const adminToken = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
 
