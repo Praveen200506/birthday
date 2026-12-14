@@ -197,4 +197,4 @@ Images stored in a public bucket can be opened by anyone who knows their public 
 
 
 ## Appearance
-Choose Cherry, Cobalt, Lagoon or Velvet on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.
+Choose Cherry, Marigold, Amethyst or Velvet on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.

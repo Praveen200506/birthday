@@ -11,8 +11,10 @@ test("valid theme IDs and fallback", () => {
   assert.equal(new Set(themes.map(t => t.id)).size,4);
   for (const theme of themes) assert.equal(resolveTheme(theme.id),theme.id);
   assert.equal(resolveTheme("midnight"),"velvet");
-  assert.equal(resolveTheme("botanical"),"lagoon");
+  assert.equal(resolveTheme("botanical"),"marigold");
   assert.equal(resolveTheme("rose"),"cherry");
+  assert.equal(resolveTheme("cobalt"),"amethyst");
+  assert.equal(resolveTheme("lagoon"),"marigold");
   for (const value of [null,undefined,"","invalid","ROSE"]) assert.equal(resolveTheme(value),"cherry");
 });
 test("semantic text pairs meet 4.5:1 contrast", () => {

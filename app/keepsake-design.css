@@ -19,44 +19,44 @@
   --ks-finalaccent: #ffb9ca;
 }
 
-html[data-theme="cobalt"] {
+html[data-theme="marigold"] {
   color-scheme: light;
-  --ks-canvas: #fafbff;
+  --ks-canvas: #fffcf3;
   --ks-surface: #ffffff;
-  --ks-tint: #e8eeff;
-  --ks-line: #c5d1f1;
-  --ks-ink: #17213d;
-  --ks-muted: #45536f;
-  --ks-accent: #2347c7;
-  --ks-hover: #17349f;
-  --ks-on: #ffffff;
-  --ks-gold: #775119;
-  --ks-deep: #13204a;
-  --ks-deeptext: #f5f7ff;
-  --ks-art: #b8c8ff;
-  --ks-signature: #2543be;
-  --ks-signaturetext: #f9f6ee;
-  --ks-finalaccent: #afc3ff;
+  --ks-tint: #fff0c8;
+  --ks-line: #e0c784;
+  --ks-ink: #302414;
+  --ks-muted: #66522e;
+  --ks-accent: #865000;
+  --ks-hover: #663b00;
+  --ks-on: #fffdf4;
+  --ks-gold: #855000;
+  --ks-deep: #39250e;
+  --ks-deeptext: #fff6df;
+  --ks-art: #f4cb60;
+  --ks-signature: #f2be38;
+  --ks-signaturetext: #34230c;
+  --ks-finalaccent: #ffda75;
 }
 
-html[data-theme="lagoon"] {
+html[data-theme="amethyst"] {
   color-scheme: light;
-  --ks-canvas: #f9fdfc;
+  --ks-canvas: #fcfaff;
   --ks-surface: #ffffff;
-  --ks-tint: #e2f6f1;
-  --ks-line: #b2d7d0;
-  --ks-ink: #143b3b;
-  --ks-muted: #3c5f5c;
-  --ks-accent: #00685f;
-  --ks-hover: #005249;
+  --ks-tint: #f0e9ff;
+  --ks-line: #d9c9ef;
+  --ks-ink: #292036;
+  --ks-muted: #62516f;
+  --ks-accent: #7135a4;
+  --ks-hover: #562581;
   --ks-on: #ffffff;
-  --ks-gold: #8b4d23;
-  --ks-deep: #073b3c;
-  --ks-deeptext: #f0fffa;
-  --ks-art: #9edfd0;
-  --ks-signature: #00675f;
-  --ks-signaturetext: #f4fffa;
-  --ks-finalaccent: #a1f0dc;
+  --ks-gold: #80511c;
+  --ks-deep: #261333;
+  --ks-deeptext: #fff7ff;
+  --ks-art: #d9bdf7;
+  --ks-signature: #602c8e;
+  --ks-signaturetext: #fff4ff;
+  --ks-finalaccent: #e1b9ff;
 }
 
 html[data-theme="velvet"] {

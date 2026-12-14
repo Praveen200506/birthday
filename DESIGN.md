@@ -6,8 +6,8 @@ An intimate editorial photo album, not a SaaS dashboard. Let the photographs, le
 ## Creative directions
 Four directions share content and interaction patterns:
 - Cherry (default): warm white, vivid cherry red, near-black ink; inspired by bold fashion editorial layouts.
-- Cobalt: porcelain white, saturated ultramarine, cool ink; playful and contemporary.
-- Lagoon: clear white, jewel teal and deep blue-green; fresh rather than dusty botanical.
+- Marigold: candlelight ivory, vivid golden yellow and espresso ink; joyful birthday warmth. The gold signature panel uses dark text, not low-contrast white.
+- Amethyst: porcelain lilac, saturated violet and aubergine ink; a playful jewel-toned alternative.
 - Velvet: near-black plum, coral blush and warm ivory; cinematic dark mode.
 
 Keep the canvas neutral and let photography stand out. Reserve saturated color for the invitation artwork, chapter navigation, buttons and a few editorial accents. The dark theme uses genuinely dark neutral surfaces, not a desaturated blue wash. All 68 semantic text pairs are checked for a 4.5:1 minimum; full rendered contrast remains a separate check.
