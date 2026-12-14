@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { createClient } from "@supabase/supabase-js";
+import { needsUnoptimizedImage } from "@/lib/galleryImage";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, Plus, Shuffle, Upload, X, Search, ChevronLeft, ChevronRight, Images } from "lucide-react";
 
@@ -79,6 +79,7 @@ export default function GardenMemoryGallery() {
       });
       const upload = await prepared.json();
       if (!prepared.ok || !upload.success) throw new Error(upload.message || "Could not prepare upload.");
+      const { createClient } = await import("@supabase/supabase-js");
       const supabase = createClient(upload.supabaseUrl, upload.anonKey, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       });
@@ -186,7 +187,7 @@ export default function GardenMemoryGallery() {
           <div className="memory-experience__grid">
             {visibleMemories.map((memory) => (
               <button type="button" key={memory.id} className="memory-experience__card" onClick={() => setSelectedMemory(memory)} aria-label={"Open memory: " + memory.title}>
-                <span className="memory-experience__image"><Image unoptimized src={memory.imageUrl} alt="" fill sizes="(max-width: 700px) 90vw, (max-width: 1000px) 45vw, 30vw" /></span>
+                <span className="memory-experience__image"><Image unoptimized={needsUnoptimizedImage(memory.imageUrl)} src={memory.imageUrl} alt="" fill sizes="(max-width: 700px) 90vw, (max-width: 1000px) 45vw, 30vw" /></span>
                 <span className="memory-experience__card-bottom"><span><strong>{memory.title}</strong><small>{new Date(memory.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</small></span><ArrowUpRight size={19} aria-hidden="true" /></span>
               </button>
             ))}
@@ -197,7 +198,7 @@ export default function GardenMemoryGallery() {
         <KeepsakeDialog className="memory-viewer" label={selectedMemory.title} onClose={() => setSelectedMemory(null)} onKeyDown={event => { if (event.key === "ArrowLeft") stepMemory(-1); if (event.key === "ArrowRight") stepMemory(1); }}>
           <button type="button" onClick={() => setSelectedMemory(null)} className="memory-viewer__close" aria-label="Close memory"><X size={21} /></button>
           <div className="memory-viewer__content" onClick={(event) => event.stopPropagation()}>
-            <div className="memory-viewer__image"><Image unoptimized src={selectedMemory.imageUrl} alt={selectedMemory.title} fill sizes="90vw" /></div>
+            <div className="memory-viewer__image"><Image unoptimized={needsUnoptimizedImage(selectedMemory.imageUrl)} src={selectedMemory.imageUrl} alt={selectedMemory.title} fill sizes="90vw" /></div>
             <h2>{selectedMemory.title}</h2>
             {selectedMemory.caption && <p>{selectedMemory.caption}</p>}
             <div className="memory-viewer__controls"><button type="button" onClick={() => stepMemory(-1)} disabled={visibleMemories.length < 2} aria-label="Previous memory"><ChevronLeft size={23} /></button><span aria-live="polite">{selectedIndex + 1} / {visibleMemories.length}</span><button type="button" onClick={() => stepMemory(1)} disabled={visibleMemories.length < 2} aria-label="Next memory"><ChevronRight size={23} /></button></div>
