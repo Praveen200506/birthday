@@ -7,7 +7,7 @@ const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET?.trim() || "birth
 const url = process.env.SUPABASE_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 const root = process.cwd();
-const sourceFolders = ["heroPagePhotos", "photos", "music"] as const;
+const sourceFolders = ["heroPagePhotos", "music"] as const;
 const maxStorageBytes = 1_000_000_000;
 
 if (!url || !serviceRoleKey) {

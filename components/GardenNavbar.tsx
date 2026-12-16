@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
@@ -30,6 +31,15 @@ export default function GardenNavbar() {
     <header className="site-nav">
       <div className="site-nav__inner">
         <Link href="/" className="site-nav__brand" aria-label="Birthday home">
+          <span className="site-nav__avatar">
+            <Image
+              src="/heroPagePhotos/IMG-20260128-WA0010.jpg"
+              alt="Sharmila"
+              width={38}
+              height={38}
+              className="site-nav__avatar-img"
+            />
+          </span>
           <span className="site-nav__brand-name">Sharmila&apos;s day</span>
         </Link>
         <nav className="site-nav__links" aria-label="Main navigation">

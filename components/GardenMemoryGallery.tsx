@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Search, Shuffle, Upload, X } from "lucide-react";
-import type { AlbumPhoto } from "@/lib/heroPhotos";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Images, Plus, Search, Shuffle, Upload, X } from "lucide-react";
 import { needsUnoptimizedImage } from "@/lib/galleryImage";
 import KeepsakeDialog from "./KeepsakeDialog";
 
@@ -13,28 +12,18 @@ type Memory = {
   caption: string;
   imageUrl: string;
   createdAt: string;
-  width?: number;
-  height?: number;
 };
 
 const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-export default function GardenMemoryGallery({ initialCurated = [] }: { initialCurated?: readonly AlbumPhoto[] }) {
-  const curatedMemories: Memory[] = initialCurated.map((photo) => ({
-    id: photo.id,
-    title: photo.title,
-    caption: photo.caption || "",
-    imageUrl: photo.src,
-    createdAt: photo.date || "2026-01-01T00:00:00.000Z",
-    width: photo.width,
-    height: photo.height,
-  }));
-
-  const [uploadedMemories, setUploadedMemories] = useState<Memory[]>([]);
+export default function GardenMemoryGallery() {
+  const [memories, setMemories] = useState<Memory[]>([]);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
-  const [loadingRemote, setLoadingRemote] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
   const [search, setSearch] = useState("");
   const [isShuffled, setIsShuffled] = useState(false);
   const [uploadStage, setUploadStage] = useState("Preparing…");
@@ -47,35 +36,33 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const allMemories: Memory[] = [...uploadedMemories, ...curatedMemories];
-
   useEffect(() => {
     let cancelled = false;
     fetch("/api/memories", { cache: "no-store" })
       .then(async (response) => {
-        if (!response.ok) return;
         const data = await response.json();
-        if (!cancelled && Array.isArray(data.memories)) {
-          setUploadedMemories(data.memories);
+        if (!response.ok) throw new Error(data.message || "Unable to load memories.");
+        if (!cancelled) {
+          setMemories(Array.isArray(data.memories) ? data.memories : []);
+          setLoadError(null);
         }
       })
-      .catch(() => {
-        // Curated local memories remain visible even when remote storage is offline.
+      .catch((cause) => {
+        if (!cancelled) setLoadError(cause instanceof Error ? cause.message : "Unable to load memories.");
       })
       .finally(() => {
-        if (!cancelled) setLoadingRemote(false);
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reload]);
 
   useEffect(() => {
     if (!isShuffled) {
-      setOrderedIds(allMemories.map((memory) => memory.id));
+      setOrderedIds(memories.map((memory) => memory.id));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploadedMemories.length, curatedMemories.length, isShuffled]);
+  }, [memories, isShuffled]);
 
   useEffect(() => {
     if (!file) {
@@ -151,7 +138,7 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
       }
 
       const saved = data.memory as Memory;
-      setUploadedMemories((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+      setMemories((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
       setIsShuffled(false);
       setOrderedIds((current) => [saved.id, ...current.filter((id) => id !== saved.id)]);
       setSearch("");
@@ -167,7 +154,7 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
   const shuffle = () => {
     setIsShuffled(true);
     setOrderedIds(() => {
-      const next = allMemories.map((memory) => memory.id);
+      const next = memories.map((memory) => memory.id);
       for (let index = next.length - 1; index > 0; index--) {
         const swapIndex = Math.floor(Math.random() * (index + 1));
         [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
@@ -176,11 +163,17 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
     });
   };
 
-  const memoryById = new Map(allMemories.map((memory) => [memory.id, memory]));
+  const retry = () => {
+    setLoadError(null);
+    setLoading(true);
+    setReload((value) => value + 1);
+  };
+
+  const memoryById = new Map(memories.map((memory) => [memory.id, memory]));
   const ordered =
     orderedIds.length > 0
       ? orderedIds.map((id) => memoryById.get(id)).filter((memory): memory is Memory => Boolean(memory))
-      : allMemories;
+      : memories;
 
   const query = search.trim().toLowerCase();
   const visibleMemories = ordered.filter(
@@ -201,20 +194,20 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
         <div className="memory-experience__hero-inner">
           <p className="garden-kicker">A place to come back to</p>
           <h1 id="memory-title">The memory room.</h1>
-          <p>Every photograph holds a small part of a day. Open one, wander through, or add a new moment to keep.</p>
+          <p>Every saved photograph holds a small part of a day. Open one, wander through, or add a new moment to keep.</p>
         </div>
       </header>
 
       <div className="memory-experience__main">
         <div className="memory-experience__toolbar">
           <span role="status">
-            {loadingRemote && allMemories.length === 0
-              ? "Gathering photographs…"
+            {loading
+              ? "Gathering memories…"
               : `${visibleMemories.length} ${visibleMemories.length === 1 ? "memory" : "memories"}`}
           </span>
 
           <div className="memory-experience__controls">
-            {allMemories.length > 0 && (
+            {memories.length > 0 && (
               <label className="keepsake-search">
                 <Search size={16} aria-hidden="true" />
                 <input
@@ -323,12 +316,33 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
           </p>
         )}
 
-        {visibleMemories.length === 0 && query ? (
+        {loading ? (
+          <div className="memory-experience__empty" role="status">
+            Gathering your memories…
+          </div>
+        ) : loadError ? (
+          <div className="memory-experience__empty">
+            <h2>Could not load the album.</h2>
+            <p role="alert">{loadError}</p>
+            <button type="button" className="garden-button" onClick={retry}>
+              Try again
+            </button>
+          </div>
+        ) : visibleMemories.length === 0 && query ? (
           <div className="memory-experience__empty">
             <h2>No matching memories.</h2>
             <p>Try a different word or clear your search to see every photograph.</p>
             <button type="button" className="garden-button" onClick={() => setSearch("")}>
               Clear search
+            </button>
+          </div>
+        ) : visibleMemories.length === 0 ? (
+          <div className="memory-experience__empty">
+            <Images size={38} strokeWidth={1.4} aria-hidden="true" />
+            <h2>This room is ready for its first photograph.</h2>
+            <p>Add a moment worth remembering and it will stay saved here for future visits.</p>
+            <button type="button" className="garden-button" onClick={() => setShowUploader(true)}>
+              Add the first memory <ArrowUpRight size={17} />
             </button>
           </div>
         ) : (
@@ -346,15 +360,21 @@ export default function GardenMemoryGallery({ initialCurated = [] }: { initialCu
                     unoptimized={needsUnoptimizedImage(memory.imageUrl)}
                     src={memory.imageUrl}
                     alt={memory.caption || memory.title}
-                    width={memory.width || 960}
-                    height={memory.height || 1200}
+                    width={960}
+                    height={1200}
                     sizes="(max-width: 768px) 46vw, (max-width: 1100px) 32vw, 380px"
                   />
                 </span>
                 <span className="memory-experience__card-bottom">
                   <span>
                     <strong>{memory.title}</strong>
-                    {memory.caption && <small>{memory.caption}</small>}
+                    <small>
+                      {new Date(memory.createdAt).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </small>
                   </span>
                   <ArrowUpRight size={18} aria-hidden="true" />
                 </span>
