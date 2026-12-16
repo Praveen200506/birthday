@@ -30,13 +30,7 @@ export default function GardenNavbar() {
     <header className="site-nav">
       <div className="site-nav__inner">
         <Link href="/" className="site-nav__brand" aria-label="Birthday home">
-          <span className="site-nav__monogram" aria-hidden="true">
-            S
-          </span>
-          <span className="site-nav__brand-name">
-            Sharmila&apos;s day
-            <span className="site-nav__brand-small">A birthday keepsake</span>
-          </span>
+          <span className="site-nav__brand-name">Sharmila&apos;s day</span>
         </Link>
         <nav className="site-nav__links" aria-label="Main navigation">
           {birthdayConfig.navigation.map((item) => {
