@@ -11,6 +11,17 @@ type Props = {
   travelling: RefObject<boolean>;
 };
 
+const cachedClassicSheets = new Map<string, HTMLImageElement>();
+
+function getClassicSheet(src: string) {
+  const existing = cachedClassicSheets.get(src);
+  if (existing) return existing;
+  const img = new window.Image();
+  img.src = src;
+  cachedClassicSheets.set(src, img);
+  return img;
+}
+
 export default function MascotSprite({ state, facingLeft, reducedMotion, travelling }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const animation = petAnimations[state];
@@ -22,16 +33,14 @@ export default function MascotSprite({ state, facingLeft, reducedMotion, travell
     const context = sprite.getContext("2d");
     if (!context) return;
     const sheet = petFrameMetadata[animation.sheet];
-    const source = new window.Image();
-    source.src = sheet.src;
+    const source = getClassicSheet(sheet.src);
     let request = 0;
     let previous = 0;
     let elapsed = 0;
     let lastFrame = "";
     const locomotion = state === "walking" || state === "running" || state === "following";
 
-    const animate = (now: number) => {
-      // Freeze feet whenever travel stops, including while the action menu is open.
+    const drawCurrentFrame = (now: number) => {
       if (previous && !document.hidden && (!locomotion || travelling.current)) {
         elapsed += Math.min(now - previous, 100);
       }
@@ -51,10 +60,19 @@ export default function MascotSprite({ state, facingLeft, reducedMotion, travell
         sprite.dataset.frame = frameId;
         lastFrame = frameId;
       }
-      if (!reducedMotion || !lastFrame) request = requestAnimationFrame(animate);
+      if (!reducedMotion || !lastFrame) request = requestAnimationFrame(drawCurrentFrame);
     };
-    request = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(request);
+
+    const onLoad = () => {
+      if (!lastFrame) drawCurrentFrame(performance.now());
+    };
+    source.addEventListener("load", onLoad);
+    drawCurrentFrame(performance.now());
+
+    return () => {
+      cancelAnimationFrame(request);
+      source.removeEventListener("load", onLoad);
+    };
   }, [state, reducedMotion, travelling, animation.sheet]);
 
   return (

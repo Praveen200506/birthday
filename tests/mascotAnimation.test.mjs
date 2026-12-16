@@ -5,13 +5,21 @@ import { getPetFrame, petAnimations } from "../lib/mascotAnimation.ts";
 
 const frameId = (frame) => `${frame.row}:${frame.column}`;
 
-test("walking and running show all six limb frames and loop", () => {
-  for (const [state, cycle] of [["walking", 660], ["running", 450]]) {
+test("walking, running, and waving show full frame sequences and loop", () => {
+  for (const [state, cycle] of [
+    ["walking", 660],
+    ["running", 450],
+  ]) {
     const frames = new Set();
     for (let time = 0; time < cycle; time += 15) frames.add(frameId(getPetFrame(state, time)));
     assert.equal(frames.size, 6);
     assert.equal(frameId(getPetFrame(state, cycle)), frameId(getPetFrame(state, 0)));
   }
+
+  const waveFrames = new Set();
+  for (let time = 0; time < 900; time += 25) waveFrames.add(frameId(getPetFrame("waving", time)));
+  assert.equal(waveFrames.size, 6);
+  assert.equal(getPetFrame("waving", 0).row, 5);
 });
 
 test("sitting and sleeping finish their transitions and stay at rest", () => {

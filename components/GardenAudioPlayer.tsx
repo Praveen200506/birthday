@@ -6,7 +6,7 @@ import { Music2, VolumeX } from "lucide-react";
 import { getAssetUrl } from "@/lib/assets";
 
 const songs = {
-  home: { src: getAssetUrl("music/hero.mp3"), label: "Birthday music" },
+  home: { src: getAssetUrl("music/hero.mp3"), label: "Birthday theme" },
   memories: { src: getAssetUrl("music/memories.mp3"), label: "Memory room" },
   letter: { src: getAssetUrl("music/memories.mp3"), label: "The letter" },
   surprise: { src: getAssetUrl("music/surprise.mp3"), label: "Birthday wish" },
@@ -50,10 +50,29 @@ export default function GardenAudioPlayer() {
 
   return (
     <div className="site-audio site-audio--inline">
-      <audio ref={audioRef} src={song.src} loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setPlaying(false)} />
-      <button type="button" onClick={toggle} aria-label={playing ? "Pause birthday music" : "Play birthday music"} aria-pressed={playing} title={playing ? "Pause music" : "Play music"}>
-        <span className="site-audio__icon">{playing ? <Music2 size={18} /> : <VolumeX size={18} />}</span>
-        <span><strong>{playing ? "Music on" : "Play music"}</strong><small>{song.label}</small></span>
+      <audio
+        ref={audioRef}
+        src={song.src}
+        loop
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => setPlaying(false)}
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={playing ? "Pause birthday music" : "Play birthday music"}
+        aria-pressed={playing}
+        title={playing ? "Pause music" : "Play music"}
+      >
+        <span className="site-audio__icon" aria-hidden="true">
+          {playing ? <Music2 size={16} /> : <VolumeX size={16} />}
+        </span>
+        <span className="site-audio__label">
+          <strong>{playing ? "Playing" : "Music"}</strong>
+          <small>{song.label}</small>
+        </span>
       </button>
     </div>
   );
