@@ -4,82 +4,123 @@
   --font-display: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
   --font-handwriting: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
   --font-sans: var(--font-nunito), "Nunito Sans", sans-serif;
-  --color-mist: #fff3f1;
-  --color-ink: #3d2433;
-  --color-rose: #B86B88;
-  --color-berry: #8c3d61;
-  --color-sage: #cba9b5;
-  --color-ochre: #B97437;
-
-  /* Legacy semantic names used across the existing pages. */
-  --color-mypink: #8c3d61;
-  --color-warm-cream: #fff3f1;
-  --color-soft-pink: #cba9b5;
-  --color-lavender: #e3cfd6;
-  --color-gold: #DDA35F;
+  --color-mist: #fcf8fb;
+  --color-ink: #2a1e2e;
+  --color-rose: #c77da6;
+  --color-berry: #8b3d6f;
+  --color-lavender: #f4ecf9;
+  --color-gold: #8f5e20;
+  --color-mypink: #8b3d6f;
+  --color-warm-cream: #fcf8fb;
+  --color-soft-pink: #f6dbe7;
 }
 
 :root {
   color-scheme: light;
-  --background: #fff3f1;
-  --foreground: #3d2433;
+  --ks-canvas: #fcf8fb;
+  --ks-surface: #ffffff;
+  --ks-tint: #f4ecf9;
+  --ks-blush: #fceef3;
+  --ks-line: #e5d3eb;
+  --ks-ink: #2a1e2e;
+  --ks-muted: #63506b;
+  --ks-accent: #8b3d6f;
+  --ks-hover: #702e58;
+  --ks-on: #ffffff;
+  --ks-lavender: #7453a6;
+  --ks-gold: #8f5e20;
+  --ks-art: #eadcf4;
+  --ks-deep: #26182c;
+  --ks-deeptext: #fdf7fc;
+  --ks-deepmuted: #d8c5df;
+  --ks-finalaccent: #f6b7d4;
+  --ks-goldglow: #f1c683;
+
+  --ks-max: 1240px;
+  --ks-gutter: clamp(1rem, 4vw, 3rem);
+  --ks-section: clamp(3rem, 6.5vw, 5.5rem);
+  --ks-gap: clamp(1rem, 2.4vw, 1.75rem);
+  --ks-radius: 10px;
 }
 
-html, body {
+html {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
   -webkit-tap-highlight-color: transparent;
 }
+
 body {
   position: relative;
   isolation: isolate;
-  background: var(--background);
-  color: var(--foreground);
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background: var(--ks-canvas);
+  color: var(--ks-ink);
   font-family: var(--font-nunito), "Nunito Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
-body::before { content: none; }
-.font-display { font-family: var(--font-bodoni), "Bodoni Moda", Georgia, serif; font-weight: 600; }
-::selection { background: #DDA35F; color: #3d2433; }
-:focus-visible { outline: 2px solid #D88652; outline-offset: 3px; }
-::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #fff3f1; }
-::-webkit-scrollbar-thumb { background: #6a384a; border: 2px solid #fff3f1; border-radius: 8px; }
 
-@keyframes birthday-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -12px, 0) rotate(4deg); }
+.font-display {
+  font-family: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
+  font-weight: 600;
 }
-@keyframes birthday-twinkle {
-  0%, 100% { opacity: 0.42; transform: scale(0.88); }
-  50% { opacity: 0.9; transform: scale(1.08); }
+
+::selection {
+  background: var(--ks-accent);
+  color: var(--ks-on);
 }
-@keyframes birthday-glow {
-  0%, 100% { box-shadow: 0 0 0 rgba(233, 133, 145, 0); }
-  50% { box-shadow: 0 0 36px rgba(233, 133, 145, 0.22); }
+
+:focus-visible {
+  outline: 2px solid var(--ks-accent);
+  outline-offset: 3px;
 }
-.birthday-drift { animation: birthday-drift 7s ease-in-out infinite; }
-.birthday-twinkle { animation: birthday-twinkle 3.4s ease-in-out infinite; }
-.birthday-glow { animation: birthday-glow 4.5s ease-in-out infinite; }
+
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ks-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: #c6aed2;
+  border: 2px solid var(--ks-canvas);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ks-accent);
+}
+
+.chibi-pet-sprite {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-
-/* Limb motion comes from the mascot's frame sequences. */
-.chibi-pet-sprite {
-  position: relative;
-  width: 100%;
-  isolation: isolate;
 }

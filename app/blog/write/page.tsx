@@ -20,7 +20,7 @@ import {
 import Link from "next/link";
 import BlogAuthWrapper from "@/components/blog/BlogAuthWrapper";
 import MarkdownRenderer from "@/components/blog/MarkdownRenderer";
-import { BlogPostItem } from "@/components/blog/BlogCard";
+import { BlogPostItem } from "@/lib/blogTypes";
 
 export default function AuthorDashboardPage() {
   const router = useRouter();
@@ -424,7 +424,7 @@ export default function AuthorDashboardPage() {
                   type="button"
                   onClick={() => handleSubmit(true)}
                   disabled={submitting}
-                  className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-full bg-mypink hover:bg-pink-400 text-white text-xs sm:text-sm font-semibold transition-all shadow-md shadow-pink-200 flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-full bg-mypink hover:bg-[#702e58] text-white text-xs sm:text-sm font-semibold transition-all shadow-md flex items-center justify-center gap-2"
                 >
                   <Send size={14} />
                   <span>{editingId ? "Update Story" : "Publish to Journal 💖"}</span>
