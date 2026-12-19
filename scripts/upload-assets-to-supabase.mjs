@@ -7,7 +7,7 @@ const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET?.trim() || "birth
 const url = process.env.SUPABASE_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 const root = process.cwd();
-const sourceFolders = ["heroPagePhotos", "music"] as const;
+const sourceFolders = ["heroPagePhotos", "music"];
 const maxStorageBytes = 1_000_000_000;
 
 if (!url || !serviceRoleKey) {
@@ -16,7 +16,7 @@ if (!url || !serviceRoleKey) {
 
 const supabase = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-function filesIn(folder: string): string[] {
+function filesIn(folder) {
   const directory = join(root, "public", folder);
   if (!existsSync(directory)) throw new Error(`Missing asset directory: ${directory}`);
   return readdirSync(directory, { withFileTypes: true })
@@ -24,9 +24,9 @@ function filesIn(folder: string): string[] {
     .map((entry) => join(directory, entry.name));
 }
 
-function contentType(file: string): string {
+function contentType(file) {
   const extension = file.toLowerCase().split(".").pop();
-  return ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic", mp3: "audio/mpeg", txt: "text/plain" } as Record<string, string>)[extension || ""] || "application/octet-stream";
+  return ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic", mp3: "audio/mpeg", mpeg: "audio/mpeg", txt: "text/plain" })[extension || ""] || "application/octet-stream";
 }
 
 async function main() {
@@ -46,7 +46,7 @@ async function main() {
     if (listError) throw new Error(`Could not inspect ${objectPath}: ${listError.message}`);
     if (existing?.some((entry) => entry.name === name)) { skipped++; console.log(`Skipped existing: ${objectPath}`); continue; }
 
-    const { error } = await supabase.storage.from(bucket).upload(objectPath, Readable.toWeb(createReadStream(file)) as unknown as Blob, { contentType: contentType(file), upsert: false });
+    const { error } = await supabase.storage.from(bucket).upload(objectPath, Readable.toWeb(createReadStream(file)), { contentType: contentType(file), upsert: false });
     if (error) throw new Error(`Upload failed for ${objectPath}: ${error.message}`);
     uploaded++;
     console.log(`Uploaded: ${objectPath}`);

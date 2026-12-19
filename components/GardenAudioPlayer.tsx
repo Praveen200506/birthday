@@ -10,7 +10,7 @@ const songs = {
   memories: { src: getAssetUrl("music/memories.mp3"), label: "Memory room" },
   letter: { src: getAssetUrl("music/memories.mp3"), label: "The letter" },
   surprise: { src: getAssetUrl("music/surprise.mp3"), label: "Birthday wish" },
-  blog: { src: getAssetUrl("music/blog.mpeg"), label: "The journal" },
+  blog: { src: getAssetUrl("music/blog.mp3"), label: "The journal" },
 } as const;
 type SongKey = keyof typeof songs;
 
@@ -28,12 +28,15 @@ export default function GardenAudioPlayer() {
   const [enabled, setEnabled] = useState(false);
   const [playing, setPlaying] = useState(false);
   const song = songs[songForPath(pathname)];
+  const prevSrcRef = useRef(song.src);
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    const srcChanged = song.src !== prevSrcRef.current;
+    prevSrcRef.current = song.src;
+    if (!audio || !enabled || !srcChanged) return;
     audio.load();
-    if (enabled) void audio.play().catch(() => setPlaying(false));
+    void audio.play().catch(() => setPlaying(false));
   }, [song.src, enabled]);
 
   const toggle = () => {
