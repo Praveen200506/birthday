@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import GardenMemoryGallery from "@/components/GardenMemoryGallery";
+
+export const metadata: Metadata = {
+  title: "Memories | Sharmila's day",
+};
 
 export default function MemoriesPage() {
   return (
