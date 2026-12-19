@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { birthdayConfig } from "@/data/birthdayConfig";
 import { getSafeRedirectPath } from "@/lib/requestSecurity";
 
 export default function GardenLockScreen() {
@@ -35,18 +37,43 @@ export default function GardenLockScreen() {
 
   return (
     <div className="garden-lock">
-      {/* Pure ambient lavender and blush blooms visible behind the lock card */}
+      {/* Lightly blurred hero page backdrop visible through the transparent glass card */}
       <div className="garden-lock__backdrop" aria-hidden="true">
         <div className="ambient-bloom ambient-bloom--lavender" />
         <div className="ambient-bloom ambient-bloom--blush" />
         <Sparkles className="ambient-sparkle ambient-sparkle--one" size={20} />
         <Sparkles className="ambient-sparkle ambient-sparkle--two" size={16} />
         <Sparkles className="ambient-sparkle ambient-sparkle--three" size={18} />
+
+        <div className="garden-lock__hero-preview">
+          <div className="garden-lock__hero-copy">
+            <p className="garden-kicker">{birthdayConfig.person.eyebrow}</p>
+            <p className="garden-hero__title">
+              Happy birthday, <em>Sharmila.</em>
+            </p>
+            <p className="garden-hero__description">{birthdayConfig.person.intro}</p>
+            <div className="garden-lock__hero-cta">
+              <span className="garden-button">Explore the photographs</span>
+            </div>
+          </div>
+          <div className="garden-hero__visual">
+            <div className="garden-hero__portrait">
+              <Image
+                src="/portrait-garden.png"
+                alt=""
+                fill
+                priority
+                sizes="(max-width: 768px) 85vw, 500px"
+                className="garden-hero__photo"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="garden-lock__stage">
         <div className="garden-lock__card">
-          <h1>{unlocked ? "Welcome in." : "A private keepsake awaits."}</h1>
+          <h1>{unlocked ? "Welcome in." : "A little world awaits you."}</h1>
 
           {!unlocked && (
             <form onSubmit={handleSubmit} className="garden-lock__form">
@@ -79,7 +106,7 @@ export default function GardenLockScreen() {
           )}
         </div>
 
-        <p className="garden-lock__footnote">Enter the passcode to open.</p>
+        <p className="garden-lock__footnote">Made with care, for Sharmila.</p>
       </div>
     </div>
   );
