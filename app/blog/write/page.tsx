@@ -17,14 +17,12 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import BlogAuthWrapper from "@/components/blog/BlogAuthWrapper";
 import MarkdownRenderer from "@/components/blog/MarkdownRenderer";
 import { BlogPostItem } from "@/lib/blogTypes";
 
-type AuthState = "checking" | "admin" | "unauthenticated";
-
-export default function AuthorDashboardPage() {
+function WritingDeskContent() {
   const router = useRouter();
-  const [authState, setAuthState] = useState<AuthState>("checking");
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [postsError, setPostsError] = useState<string | null>(null);
@@ -63,42 +61,20 @@ export default function AuthorDashboardPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const checkAdmin = async () => {
-      try {
-        const res = await fetch("/api/blog/auth/admin");
-        const data = await res.json();
-        if (!active) return;
-        if (res.ok && data.authenticated) {
-          setAuthState("admin");
-          loadPosts();
-        } else {
-          setAuthState("unauthenticated");
-          router.replace("/blog/write/login");
-        }
-      } catch {
-        if (!active) return;
-        setAuthState("unauthenticated");
-        router.replace("/blog/write/login");
-      }
-    };
-    checkAdmin();
-    return () => {
-      active = false;
-    };
-  }, [loadPosts, router]);
+    void loadPosts();
+  }, [loadPosts]);
 
-  const handleLogout = async () => {
+  const handleLockJournal = async () => {
     try {
-      const res = await fetch("/api/blog/auth/admin", { method: "DELETE" });
+      const res = await fetch("/api/blog/auth", { method: "DELETE" });
       if (!res.ok) {
-        setMessage({ text: "Could not sign out right now. Please try again.", type: "error" });
+        setMessage({ text: "Could not lock the journal right now. Please try again.", type: "error" });
         return;
       }
-      setAuthState("unauthenticated");
-      router.replace("/blog/write/login");
+      router.replace("/blog");
+      router.refresh();
     } catch {
-      setMessage({ text: "Could not sign out right now. Please try again.", type: "error" });
+      setMessage({ text: "Could not lock the journal right now. Please try again.", type: "error" });
     }
   };
 
@@ -240,70 +216,37 @@ export default function AuthorDashboardPage() {
     }
   };
 
-  if (authState === "checking") {
-    return (
-      <main className="author-experience">
-        <div className="author-desk__gate" role="status">
-          <span className="author-desk__icon" aria-hidden="true">
-            <Feather size={22} />
-          </span>
-          <p className="garden-kicker">For the author</p>
-          <p>Checking author access…</p>
-        </div>
-      </main>
-    );
-  }
-
-  if (authState === "unauthenticated") {
-    return (
-      <main className="author-experience">
-        <div className="author-desk__gate">
-          <span className="author-desk__icon" aria-hidden="true">
-            <Feather size={22} />
-          </span>
-          <p className="garden-kicker">For the author</p>
-          <h1>Author sign in required.</h1>
-          <p>Redirecting you to the writing desk sign in page.</p>
-          <Link href="/blog/write/login" className="garden-button">
-            Go to author sign in
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <main className="author-experience">
-      <div className="author-desk">
-        <header className="author-desk__header">
-          <div className="author-desk__brand">
-            <span className="author-desk__icon" aria-hidden="true">
-              <Feather size={22} />
-            </span>
-            <div>
-              <p className="garden-kicker">Author mode</p>
-              <h1 className="author-desk__title font-display">The writing desk</h1>
-              <p className="author-desk__subtitle">
-                Write, edit, and publish a memory or wish for Sharmila.
-              </p>
-            </div>
+    <div className="author-desk">
+      <header className="author-desk__header">
+        <div className="author-desk__brand">
+          <span className="author-desk__icon" aria-hidden="true">
+            <Feather size={22} />
+          </span>
+          <div>
+            <p className="garden-kicker">The journal</p>
+            <h1 className="author-desk__title font-display">The writing desk</h1>
+            <p className="author-desk__subtitle">
+              Write, edit, and publish a memory or wish for Sharmila.
+            </p>
           </div>
+        </div>
 
-          <div className="author-desk__header-actions">
-            <Link href="/blog" className="garden-button garden-button--soft">
-              <BookOpen size={15} aria-hidden="true" />
-              <span>Back to journal</span>
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="garden-button garden-button--soft"
-            >
-              <LogOut size={15} aria-hidden="true" />
-              <span>Logout</span>
-            </button>
-          </div>
-        </header>
+        <div className="author-desk__header-actions">
+          <Link href="/blog" className="garden-button garden-button--soft">
+            <BookOpen size={15} aria-hidden="true" />
+            <span>Back to journal</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleLockJournal}
+            className="garden-button garden-button--soft"
+          >
+            <LogOut size={15} aria-hidden="true" />
+            <span>Lock journal</span>
+          </button>
+        </div>
+      </header>
 
         {message && (
           <div
@@ -620,6 +563,15 @@ export default function AuthorDashboardPage() {
           )}
         </section>
       </div>
-    </main>
+  );
+}
+
+export default function AuthorDashboardPage() {
+  return (
+    <BlogAuthWrapper>
+      <main className="author-experience">
+        <WritingDeskContent />
+      </main>
+    </BlogAuthWrapper>
   );
 }

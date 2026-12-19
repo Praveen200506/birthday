@@ -2,13 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { sameOrigin } from "@/lib/requestSecurity";
 import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
-import { BLOG_ADMIN_SESSION_COOKIE, verifyBlogAdminSession } from "@/lib/blogAuth";
 import { prisma, isDatabaseConfigured, withDbTimeout } from "@/lib/db";
 import { createMemoryStorageClient, getMemoryStorageConfig } from "@/lib/memoryStorage";
 
 export const runtime = "nodejs";
 
-function authorizeMemoryAdmin(request: NextRequest): NextResponse | null {
+function authorizeMemoryMutation(request: NextRequest): NextResponse | null {
   if (!verifySiteSession(request.cookies.get(SITE_SESSION_COOKIE)?.value)) {
     return NextResponse.json(
       { success: false, message: "Website authentication required." },
@@ -18,12 +17,6 @@ function authorizeMemoryAdmin(request: NextRequest): NextResponse | null {
   if (!sameOrigin(request.headers)) {
     return NextResponse.json(
       { success: false, message: "Manage memories from this website only." },
-      { status: 403 },
-    );
-  }
-  if (!verifyBlogAdminSession(request.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value)) {
-    return NextResponse.json(
-      { success: false, message: "Author privileges are required to edit or delete memories." },
       { status: 403 },
     );
   }
@@ -47,7 +40,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const denied = authorizeMemoryAdmin(request);
+  const denied = authorizeMemoryMutation(request);
   if (denied) return denied;
 
   const { id: rawId } = await context.params;
@@ -153,7 +146,7 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const denied = authorizeMemoryAdmin(request);
+  const denied = authorizeMemoryMutation(request);
   if (denied) return denied;
 
   const { id: rawId } = await context.params;

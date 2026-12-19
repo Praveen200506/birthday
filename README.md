@@ -29,13 +29,13 @@ npx next typegen && npm run lint && npx tsc --noEmit && node --experimental-stri
 |---|---|---|
 | `/unlock` | Passcode lock screen (generic `<head>` metadata while locked) | Public |
 | `/` | Home album displaying all 20 local photographs in natural-aspect masonry with lightbox (`hero.mp3`) | Site Session (`SITE_ACCESS_HASH`) |
-| `/memories` | Dynamic Memory Room with search, newest/oldest sort, shuffle, lightbox, direct signed upload, and admin-gated edit/delete (`memories.mp3`) | Site Session (edit/delete also require Blog Admin Session) |
+| `/memories` | Dynamic Memory Room with search, newest/oldest sort, shuffle, lightbox, direct signed upload, and visible card/viewer edit & delete (`memories.mp3`) | Site Session |
 | `/letter` | Sealed birthday letter with direct-read view (`memories.mp3`) | Site Session |
 | `/surprise` | Interactive cake with blowable candles, confetti, and wish card (`surprise.mp3`) | Site Session |
 | `/blog` | Personal journal and stories feed with sorting (`blog.mp3`) | Site Session + Blog Reader PIN (`BLOG_PIN_HASH`) |
 | `/blog/[slug]` | Individual story article view (`blog.mp3`) | Site Session + Blog Reader PIN (`BLOG_PIN_HASH`) |
-| `/blog/write` | Admin-gated author writing desk with Markdown preview, draft/publish toggle, custom slug, edit, and delete (`blog.mp3`) | Site Session + Author Password (`BLOG_ADMIN_PASSWORD_HASH`) |
-| `/blog/write/login` | Author writing desk sign-in portal | Site Session |
+| `/blog/write` | Journal writing desk with Markdown preview, draft/publish toggle, custom slug, edit, and delete (`blog.mp3`) | Site Session + Journal PIN (`BLOG_PIN_HASH`) |
+| `/blog/write/login` | Redirects to `/blog/write` | Site Session |
 
 ### Audio Tracks
 
@@ -73,14 +73,11 @@ Generate the website access hash (`scrypt` salt + digest):
 node scripts/generate-site-access-hash.mjs '<new private access code>'
 ```
 
-Generate SHA-256 hashes for the journal reader PIN and author password:
+Generate a SHA-256 hash for the single journal PIN:
 
 ```bash
-# 4-digit reader PIN
+# 4-digit journal PIN (reading and writing)
 node scripts/generate-pin-hash.mjs <your-4-digit-pin>
-
-# Author password
-node scripts/generate-pin-hash.mjs '<your-author-password>'
 ```
 
 Generate independent random 32+ character secrets for session signing and cron auth:
@@ -111,10 +108,8 @@ See `.env.example` for the full template.
 | `NEXT_PUBLIC_SUPABASE_URL` | For Memories | Public Supabase project URL (same project as `SUPABASE_URL`) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | For Memories | Public Supabase anon/publishable key for direct signed uploads |
 | `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | For Memories | Public bucket name matching `SUPABASE_STORAGE_BUCKET` |
-| `BLOG_PIN_HASH` | For Journal | SHA-256 hash of the 4-digit reader PIN |
-| `BLOG_SESSION_SECRET` | For Journal | Random 32+ char secret for reader session signing |
-| `BLOG_ADMIN_PASSWORD_HASH` | For Author Desk & Memory edit/delete | SHA-256 hash of the author password |
-| `BLOG_ADMIN_SESSION_SECRET` | For Author Desk & Memory edit/delete | Random 32+ char secret for author session signing |
+| `BLOG_PIN_HASH` | For Journal & Writing Desk | SHA-256 hash of the single 4-digit journal PIN |
+| `BLOG_SESSION_SECRET` | For Journal & Writing Desk | Random 32+ char secret for journal session signing |
 | `RESEND_API_KEY` | Optional | Resend API key for visitor email notifications |
 | `NOTIFICATION_EMAIL` | Optional | Recipient email address for visitor notifications |
 | `RESEND_FROM` | Optional | Verified sender email or `onboarding@resend.dev` |
@@ -123,7 +118,7 @@ See `.env.example` for the full template.
 
 ## Dynamic Memories Gallery
 
-The Memory Room (`/memories`) reads records from PostgreSQL and supports search, newest/oldest sorting, shuffle, keyboard-accessible lightbox viewing, direct browser image uploads, and author-gated editing and deletion.
+The Memory Room (`/memories`) reads records from PostgreSQL and supports search, newest/oldest sorting, shuffle, keyboard-accessible lightbox viewing, direct browser image uploads, and edit/delete controls directly on each memory card and in the viewer.
 
 ### Upload flow
 
@@ -132,7 +127,7 @@ The legacy `/api/memories/upload` endpoint has been removed. Uploads now use a t
 1. `POST /api/memories/upload-url` verifies the website session, rate-limits requests, validates image MIME type (`image/jpeg`, `image/png`, `image/webp`, `image/gif`) and size (up to 15 MB), and returns a short-lived signed Supabase Storage upload token.
 2. The browser uploads directly to Supabase Storage, then calls `POST /api/memories` to verify the uploaded object's metadata in Storage and save the `Memory` row idempotently.
 
-Editing (`PATCH /api/memories/[id]`) and deleting (`DELETE /api/memories/[id]`) require both a valid website session and a valid author (`BLOG_ADMIN_SESSION_COOKIE`) session.
+Editing (`PATCH /api/memories/[id]`) and deleting (`DELETE /api/memories/[id]`) require a valid website session and matching request origin (`sameOrigin`).
 
 ### One-time Supabase Storage setup
 
@@ -147,7 +142,7 @@ Editing (`PATCH /api/memories/[id]`) and deleting (`DELETE /api/memories/[id]`) 
 - **Fail-closed website lock:** `proxy.ts` enforces `SITE_SESSION_COOKIE` on `/`, `/letter/:path*`, `/memories/:path*`, `/surprise/:path*`, `/blog/:path*`, `/api/memories/:path*`, `/api/blog/:path*`, and `/api/notify-visit`, setting `Cache-Control: private, no-store`. The site session expires after 24 hours, and the navigation Lock button clears sessions.
 - **Unauthenticated metadata privacy:** `app/layout.tsx` uses `generateMetadata()` to return a generic title (`Private Keepsake`) and description (`Enter the passcode to open.`) with `robots: { index: false, follow: false }` when locked.
 - **Security headers:** `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `Strict-Transport-Security: max-age=31536000; includeSubDomains` in production.
-- **Origin checks (`sameOrigin`):** `lib/requestSecurity.ts` enforces origin/host matching on `/api/site-auth` (`POST`/`DELETE`), `/api/blog/auth` (`POST`/`DELETE`), `/api/blog/auth/admin` (`POST`/`DELETE`), `/api/memories/[id]` (`PATCH`/`DELETE`), and `/api/notify-visit` (`POST`), with matching inline origin checks on `/api/memories` (`POST`) and `/api/memories/upload-url` (`POST`).
+- **Origin checks (`sameOrigin`):** `lib/requestSecurity.ts` enforces origin/host matching on `/api/site-auth` (`POST`/`DELETE`), `/api/blog/auth` (`POST`/`DELETE`), `/api/blog/posts` (`POST`), `/api/blog/posts/[id]` (`PUT`/`DELETE`), `/api/memories/[id]` (`PATCH`/`DELETE`), and `/api/notify-visit` (`POST`), with inline origin checks when an `Origin` header is present on `/api/memories` (`POST`) and `/api/memories/upload-url` (`POST`).
 - **Remaining security considerations:** Static assets under `public/` and public Supabase object URLs are not gated by session auth. For strict photo privacy, migrate personal assets to a private bucket with signed read URLs and review repository history. Rate limiting is process-local; add a distributed limiter or Vercel Firewall rules for production abuse protection.
 
 ---

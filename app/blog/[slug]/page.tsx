@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { BLOG_SESSION_COOKIE, BLOG_ADMIN_SESSION_COOKIE, verifyBlogReaderSession, verifyBlogAdminSession } from "@/lib/blogAuth";
+import { BLOG_SESSION_COOKIE, verifyBlogReaderSession } from "@/lib/blogAuth";
 import { SITE_SESSION_COOKIE, verifySiteSession } from "@/lib/siteAuth";
 import type { BlogPost } from "@prisma/client";
 import Image from "next/image";
@@ -35,7 +35,7 @@ export const metadata: Metadata = { title: "Story | Sharmila's day", robots: { i
 export default async function BlogPostPage({ params }: Props) {
   const jar = await cookies();
   if (!verifySiteSession(jar.get(SITE_SESSION_COOKIE)?.value)) redirect("/unlock");
-  if (!verifyBlogReaderSession(jar.get(BLOG_SESSION_COOKIE)?.value) && !verifyBlogAdminSession(jar.get(BLOG_ADMIN_SESSION_COOKIE)?.value)) redirect("/blog");
+  if (!verifyBlogReaderSession(jar.get(BLOG_SESSION_COOKIE)?.value)) redirect("/blog");
   const { slug } = await params;
   const result = await findPost(slug);
   if (result.status === "unconfigured" || result.status === "error") {
