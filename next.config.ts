@@ -13,6 +13,10 @@ const securityHeaders = [
     : []),
 ];
 
+const staticAssetCache = [
+  { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" },
+];
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   async headers() {
@@ -21,6 +25,10 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      { source: "/pet/:path*", headers: staticAssetCache },
+      { source: "/music/:path*", headers: staticAssetCache },
+      { source: "/heroPagePhotos/:path*", headers: staticAssetCache },
+      { source: "/portrait-garden.png", headers: staticAssetCache },
     ];
   },
   ...(supabaseHostname

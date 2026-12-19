@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { birthdayConfig } from "@/data/birthdayConfig";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { Sparkles, X, ChevronDown, Shirt } from "lucide-react";
 import CompanionSprite from "./CompanionSprite";
 import { useCompanionWardrobe } from "./CompanionWardrobe";
@@ -64,6 +64,7 @@ export default function RoamingMascot() {
 
   const petRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
+  const boundsCacheRef = useRef<{ minX: number; maxX: number; minY: number; maxY: number } | null>(null);
   const positionRef = useRef<Point>({ x: 0, y: 0 });
   const destinationRef = useRef<Point>({ x: 0, y: 0 });
   const cursorRef = useRef<Point | null>(null);
@@ -150,7 +151,7 @@ export default function RoamingMascot() {
     setMenuOpen(false);
   }, [pathname]);
 
-  const bounds = useCallback(() => {
+  const measureBounds = useCallback(() => {
     const width = petRef.current?.offsetWidth || PET_WIDTH;
     const height = petRef.current?.offsetHeight || PET_HEIGHT;
     const dock = petRef.current?.querySelector(".mascot-dock");
@@ -159,13 +160,17 @@ export default function RoamingMascot() {
     const minX = EDGE_GAP + dockOverflow;
     const maxY = Math.max(EDGE_GAP, window.innerHeight - height - EDGE_GAP);
     const navigationBottom = document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0;
-    return {
+    const computed = {
       minX,
       maxX: Math.max(minX, window.innerWidth - width - minX),
       minY: Math.min(maxY, navigationBottom + EDGE_GAP),
       maxY,
     };
+    boundsCacheRef.current = computed;
+    return computed;
   }, []);
+
+  const bounds = useCallback(() => boundsCacheRef.current ?? measureBounds(), [measureBounds]);
 
   const clampPoint = useCallback(
     (point: Point): Point => {
@@ -186,10 +191,11 @@ export default function RoamingMascot() {
 
   useLayoutEffect(() => {
     if (!initialPosition || !petRef.current) return;
+    measureBounds();
     positionRef.current = clampPoint(positionRef.current);
     destinationRef.current = clampPoint(destinationRef.current);
     renderPosition();
-  }, [initialPosition, clampPoint, renderPosition]);
+  }, [initialPosition, measureBounds, clampPoint, renderPosition]);
 
   useLayoutEffect(() => {
     if (messageText === null) return;
@@ -315,6 +321,7 @@ export default function RoamingMascot() {
     setInitialPosition(initial);
 
     const onResize = () => {
+      measureBounds();
       positionRef.current = clampPoint(positionRef.current);
       destinationRef.current = clampPoint(destinationRef.current);
       renderPosition();
@@ -490,7 +497,7 @@ export default function RoamingMascot() {
       window.removeEventListener("keydown", onActivity);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [mascot.enabled, clampPoint, chooseDestination, renderPosition, setState]);
+  }, [mascot.enabled, measureBounds, clampPoint, chooseDestination, renderPosition, setState]);
 
   const moveDraggedPet = useCallback(
     (clientX: number, clientY: number) => {
@@ -661,33 +668,28 @@ export default function RoamingMascot() {
             if (event.pointerType === "mouse") pointerOverRef.current = false;
           }}
         >
-          <AnimatePresence>
-            {messageText !== null && (
-              <motion.div
-                ref={hintRef}
-                key={messageText}
-                initial={{ opacity: 0, y: 10, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                style={hintPlacement}
-                role="dialog"
-                aria-label="Nandhuuuu birthday note"
-                className="absolute z-30 w-60 max-w-[min(15rem,85vw)] rounded-xl border border-[#e5d3eb] bg-[#ffffff] p-3.5 text-left text-xs leading-5 text-[#2a1e2e] shadow-[0_16px_42px_rgba(42,30,46,.18)]"
+          {messageText !== null && (
+            <div
+              ref={hintRef}
+              key={messageText}
+              style={hintPlacement}
+              role="dialog"
+              aria-label="Nandhuuuu birthday note"
+              className="ks-panel-enter absolute z-30 w-60 max-w-[min(15rem,85vw)] rounded-xl border border-[#e5d3eb] bg-[#ffffff] p-3.5 text-left text-xs leading-5 text-[#2a1e2e] shadow-[0_16px_42px_rgba(42,30,46,.18)]"
+            >
+              <button
+                type="button"
+                data-pet-close
+                onClick={() => setMessageText(null)}
+                aria-label="Close note"
+                className="absolute right-2 top-2 rounded-full p-1 text-[#8b3d6f] hover:bg-[#f4ecf9]"
               >
-                <button
-                  type="button"
-                  data-pet-close
-                  onClick={() => setMessageText(null)}
-                  aria-label="Close note"
-                  className="absolute right-2 top-2 rounded-full p-1 text-[#8b3d6f] hover:bg-[#f4ecf9]"
-                >
-                  <X size={13} />
-                </button>
-                <p className="whitespace-pre-line pr-5">{messageText}</p>
-                <span className="mt-2 block text-[10px] font-bold text-[#8b3d6f]">Nandhuuuu · Tap again for more</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <X size={13} />
+              </button>
+              <p className="whitespace-pre-line pr-5">{messageText}</p>
+              <span className="mt-2 block text-[10px] font-bold text-[#8b3d6f]">Nandhuuuu · Tap again for more</span>
+            </div>
+          )}
 
           <button
             type="button"
@@ -713,7 +715,7 @@ export default function RoamingMascot() {
                 reducedMotion={Boolean(reducedMotion)}
                 travelling={travellingRef}
               />
-              <span className="pointer-events-none absolute -bottom-1 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-[50%] bg-[#5c366b]/20 blur-md" />
+              <span className="chibi-pet-shadow pointer-events-none absolute -bottom-1 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-[50%]" />
             </div>
           </button>
 
@@ -740,23 +742,19 @@ export default function RoamingMascot() {
             </button>
           </div>
 
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.div
-                data-pet-menu
-                role="menu"
-                style={{
-                  left: menuPlacement.left,
-                  top: menuPlacement.top ?? "auto",
-                  bottom: menuPlacement.bottom ?? "auto",
-                  width: menuPlacement.width,
-                  maxHeight: menuPlacement.maxHeight,
-                }}
-                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                className="pet-action-menu absolute z-30"
-              >
+          {menuOpen && (
+            <div
+              data-pet-menu
+              role="menu"
+              style={{
+                left: menuPlacement.left,
+                top: menuPlacement.top ?? "auto",
+                bottom: menuPlacement.bottom ?? "auto",
+                width: menuPlacement.width,
+                maxHeight: menuPlacement.maxHeight,
+              }}
+              className="pet-action-menu ks-panel-enter absolute z-30"
+            >
                 <div className="mb-2 flex items-center justify-between px-1">
                   <p className="text-[11px] font-extrabold text-[#8b3d6f]">Nandhuuuu&apos;s actions</p>
                   <button
@@ -814,9 +812,8 @@ export default function RoamingMascot() {
                     <span className="text-[10px] font-semibold text-[#63506b]">{currentOutfit.label} ▾</span>
                   </button>
                 )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
 
           {(cursorNear || celebratingBurst) && petState !== "dragging" && petState !== "sleeping" && (
             <span
