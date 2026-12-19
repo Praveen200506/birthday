@@ -33,6 +33,7 @@ export default function AuthorDashboardPage() {
 
   // Form State
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingPublished, setEditingPublished] = useState<boolean | null>(null);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [category, setCategory] = useState("Wishes");
@@ -103,6 +104,7 @@ export default function AuthorDashboardPage() {
 
   const resetForm = () => {
     setEditingId(null);
+    setEditingPublished(null);
     setTitle("");
     setSlug("");
     setCategory("Wishes");
@@ -115,6 +117,7 @@ export default function AuthorDashboardPage() {
 
   const handleEdit = (post: BlogPostItem) => {
     setEditingId(post.id);
+    setEditingPublished(post.published);
     setTitle(post.title);
     setSlug(post.slug);
     setCategory(post.category);
@@ -129,6 +132,11 @@ export default function AuthorDashboardPage() {
   const handleSubmit = async (publishStatus = true) => {
     if (!title.trim() || !content.trim()) {
       setMessage({ text: "Please provide a title and your message/story.", type: "error" });
+      return;
+    }
+
+    if (slug.trim() && !/[a-z0-9]/i.test(slug)) {
+      setMessage({ text: "Custom slug must include letters or numbers.", type: "error" });
       return;
     }
 
@@ -160,12 +168,23 @@ export default function AuthorDashboardPage() {
       const data = await res.json();
 
       if (res.ok && data.success) {
-        setMessage({
-          text: editingId
+        let statusText: string;
+        if (!editingId) {
+          statusText = publishStatus
+            ? "Your story has been published to the journal."
+            : "Draft saved to the journal.";
+        } else if (editingPublished === false) {
+          statusText = publishStatus
+            ? "Your story has been published to the journal."
+            : "Draft updated.";
+        } else {
+          statusText = publishStatus
             ? "Story updated successfully."
-            : publishStatus
-              ? "Your story has been published to the journal."
-              : "Draft saved to the journal.",
+            : "Story moved to drafts.";
+        }
+
+        setMessage({
+          text: statusText,
           type: "success",
         });
         if (publishStatus && data.post?.slug) {
@@ -191,6 +210,9 @@ export default function AuthorDashboardPage() {
         body: JSON.stringify({ published: !post.published }),
       });
       if (res.ok) {
+        if (editingId === post.id) {
+          setEditingPublished(!post.published);
+        }
         loadPosts();
       } else {
         setMessage({ text: "Could not update story visibility.", type: "error" });
@@ -486,7 +508,9 @@ export default function AuthorDashboardPage() {
                 disabled={submitting}
                 className="garden-button garden-button--soft"
               >
-                <span>Save as draft</span>
+                <span>
+                  {editingId && editingPublished === false ? "Update draft" : "Save as draft"}
+                </span>
               </button>
               <button
                 type="button"
@@ -495,7 +519,9 @@ export default function AuthorDashboardPage() {
                 className="garden-button"
               >
                 <Send size={15} aria-hidden="true" />
-                <span>{editingId ? "Update story" : "Publish story"}</span>
+                <span>
+                  {editingId && editingPublished === true ? "Update story" : "Publish story"}
+                </span>
               </button>
             </div>
           </div>
