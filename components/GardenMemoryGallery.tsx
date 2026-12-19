@@ -49,7 +49,6 @@ export default function GardenMemoryGallery() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [isShuffled, setIsShuffled] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editCaption, setEditCaption] = useState("");
@@ -66,25 +65,6 @@ export default function GardenMemoryGallery() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/blog/auth/admin", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return false;
-        const data = await response.json().catch(() => null);
-        return data?.authenticated === true;
-      })
-      .then((authenticated) => {
-        if (!cancelled) setIsAdmin(authenticated);
-      })
-      .catch(() => {
-        if (!cancelled) setIsAdmin(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +139,22 @@ export default function GardenMemoryGallery() {
     setIsEditing(false);
     setConfirmingDelete(false);
     setViewerError(null);
+  };
+
+  const openMemoryForEdit = (memory: Memory) => {
+    setSelectedMemory(memory);
+    setEditTitle(memory.title);
+    setEditCaption(memory.caption);
+    setConfirmingDelete(false);
+    setViewerError(null);
+    setIsEditing(true);
+  };
+
+  const openMemoryForDelete = (memory: Memory) => {
+    setSelectedMemory(memory);
+    setIsEditing(false);
+    setViewerError(null);
+    setConfirmingDelete(true);
   };
 
   const closeViewer = useCallback(() => {
@@ -545,37 +541,58 @@ export default function GardenMemoryGallery() {
         ) : (
           <div className="memory-experience__grid">
             {visibleMemories.map((memory) => (
-              <button
-                type="button"
-                key={memory.id}
-                className="memory-experience__card"
-                onClick={() => openMemory(memory)}
-                aria-label={"Open memory: " + memory.title}
-              >
-                <span className="memory-experience__image">
-                  <Image
-                    unoptimized={needsUnoptimizedImage(memory.imageUrl)}
-                    src={memory.imageUrl}
-                    alt={memory.caption || memory.title}
-                    width={960}
-                    height={1200}
-                    sizes="(max-width: 768px) 46vw, (max-width: 1100px) 32vw, 380px"
-                  />
-                </span>
-                <span className="memory-experience__card-bottom">
-                  <span>
-                    <strong>{memory.title}</strong>
-                    <small>
-                      {new Date(memory.createdAt).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </small>
+              <article key={memory.id} className="memory-experience__card">
+                <button
+                  type="button"
+                  className="memory-experience__card-open"
+                  onClick={() => openMemory(memory)}
+                  aria-label={"Open memory: " + memory.title}
+                >
+                  <span className="memory-experience__image">
+                    <Image
+                      unoptimized={needsUnoptimizedImage(memory.imageUrl)}
+                      src={memory.imageUrl}
+                      alt={memory.caption || memory.title}
+                      width={960}
+                      height={1200}
+                      sizes="(max-width: 768px) 46vw, (max-width: 1100px) 32vw, 380px"
+                    />
                   </span>
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </span>
-              </button>
+                  <span className="memory-experience__card-bottom">
+                    <span>
+                      <strong>{memory.title}</strong>
+                      <small>
+                        {new Date(memory.createdAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </small>
+                    </span>
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </span>
+                </button>
+                <div className="memory-experience__card-actions">
+                  <button
+                    type="button"
+                    className="memory-experience__card-action"
+                    onClick={() => openMemoryForEdit(memory)}
+                    aria-label={"Edit memory: " + memory.title}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="memory-experience__card-action"
+                    onClick={() => openMemoryForDelete(memory)}
+                    aria-label={"Delete memory: " + memory.title}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}
@@ -680,59 +697,57 @@ export default function GardenMemoryGallery() {
                     {viewerError}
                   </p>
                 )}
-                {isAdmin && (
-                  <div className="memory-viewer__admin">
-                    {confirmingDelete ? (
-                      <>
-                        <span className="memory-viewer__confirm-text">
-                          Delete this memory permanently?
-                        </span>
-                        <button
-                          type="button"
-                          className="memory-viewer__action memory-viewer__action--confirm"
-                          disabled={deleting}
-                          onClick={deleteMemory}
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                          {deleting ? "Deleting…" : "Confirm delete"}
-                        </button>
-                        <button
-                          type="button"
-                          className="memory-viewer__action"
-                          disabled={deleting}
-                          onClick={() => {
-                            setConfirmingDelete(false);
-                            setViewerError(null);
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="memory-viewer__action"
-                          onClick={startEdit}
-                        >
-                          <Pencil size={15} aria-hidden="true" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="memory-viewer__action"
-                          onClick={() => {
-                            setConfirmingDelete(true);
-                            setViewerError(null);
-                          }}
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                          Delete
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
+                <div className="memory-viewer__admin">
+                  {confirmingDelete ? (
+                    <>
+                      <span className="memory-viewer__confirm-text">
+                        Delete this memory permanently?
+                      </span>
+                      <button
+                        type="button"
+                        className="memory-viewer__action memory-viewer__action--confirm"
+                        disabled={deleting}
+                        onClick={deleteMemory}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        {deleting ? "Deleting…" : "Confirm delete"}
+                      </button>
+                      <button
+                        type="button"
+                        className="memory-viewer__action"
+                        disabled={deleting}
+                        onClick={() => {
+                          setConfirmingDelete(false);
+                          setViewerError(null);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="memory-viewer__action"
+                        onClick={startEdit}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="memory-viewer__action"
+                        onClick={() => {
+                          setConfirmingDelete(true);
+                          setViewerError(null);
+                        }}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </div>
               </>
             )}
             <div className="memory-viewer__controls">

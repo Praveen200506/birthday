@@ -973,7 +973,7 @@
   background: var(--ks-surface);
   border: 1px solid var(--ks-line);
   border-radius: 14px;
-  padding: 10px 10px 14px;
+  padding: 10px 10px 10px;
   box-shadow: 0 4px 16px rgba(58, 35, 71, 0.05);
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
@@ -983,6 +983,43 @@
   transform: translateY(-3px);
   border-color: color-mix(in srgb, var(--ks-accent) 45%, var(--ks-line));
   box-shadow: 0 14px 28px rgba(58, 35, 71, 0.1);
+}
+.memory-experience__card-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  border-radius: 9px;
+}
+.memory-experience__card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ks-line);
+}
+.memory-experience__card-action {
+  flex: 1;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ks-line);
+  background: var(--ks-canvas);
+  color: var(--ks-accent);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.memory-experience__card-action:hover {
+  background: var(--ks-tint);
+  border-color: var(--ks-accent);
 }
 .memory-experience__image {
   display: block;
