@@ -56,9 +56,13 @@ export default function GardenLetter() {
 
   const finishFold = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (!pointerStart.current) return;
+    const dx = event.clientX - pointerStart.current.x;
+    const dy = pointerStart.current.y - event.clientY;
+    const total = Math.hypot(dx, dy);
+    const directional = phase === "horizontal" ? dy : dx;
     resetFold(event.currentTarget);
     suppressClick.current = true;
-    advanceFold();
+    if (total < 10 || directional >= 24) advanceFold();
   };
 
   const cancelFold = (event: React.PointerEvent<HTMLButtonElement>) => {
