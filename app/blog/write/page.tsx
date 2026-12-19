@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Feather,
   Edit2,
@@ -15,18 +14,20 @@ import {
   FileText,
   Send,
   BookOpen,
-  Lock,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import BlogAuthWrapper from "@/components/blog/BlogAuthWrapper";
 import MarkdownRenderer from "@/components/blog/MarkdownRenderer";
 import { BlogPostItem } from "@/lib/blogTypes";
 
+type AuthState = "checking" | "admin" | "unauthenticated";
+
 export default function AuthorDashboardPage() {
   const router = useRouter();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>("checking");
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
+  const [postsError, setPostsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
@@ -44,43 +45,59 @@ export default function AuthorDashboardPage() {
 
   const loadPosts = useCallback(async () => {
     setLoadingPosts(true);
+    setPostsError(null);
     try {
       const res = await fetch("/api/blog/posts?all=true");
       const data = await res.json();
       if (res.ok && data.success) {
         setPosts(data.posts || []);
+      } else {
+        setPostsError(data.message || "Unable to load stories.");
       }
-    } catch (err) {
-      console.error("Failed to load posts:", err);
+    } catch {
+      setPostsError("Unable to load stories right now.");
     } finally {
       setLoadingPosts(false);
     }
   }, []);
 
-  // Check if current user has admin/author privileges
   useEffect(() => {
+    let active = true;
     const checkAdmin = async () => {
       try {
         const res = await fetch("/api/blog/auth/admin");
         const data = await res.json();
+        if (!active) return;
         if (res.ok && data.authenticated) {
-          setIsAdmin(true);
+          setAuthState("admin");
           loadPosts();
+        } else {
+          setAuthState("unauthenticated");
+          router.replace("/blog/write/login");
         }
       } catch {
-        setIsAdmin(false);
+        if (!active) return;
+        setAuthState("unauthenticated");
+        router.replace("/blog/write/login");
       }
     };
     checkAdmin();
-  }, [loadPosts]);
+    return () => {
+      active = false;
+    };
+  }, [loadPosts, router]);
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/blog/auth/admin", { method: "DELETE" });
-      setIsAdmin(false);
-      router.refresh();
+      const res = await fetch("/api/blog/auth/admin", { method: "DELETE" });
+      if (!res.ok) {
+        setMessage({ text: "Could not sign out right now. Please try again.", type: "error" });
+        return;
+      }
+      setAuthState("unauthenticated");
+      router.replace("/blog/write/login");
     } catch {
-      // Ignored
+      setMessage({ text: "Could not sign out right now. Please try again.", type: "error" });
     }
   };
 
@@ -105,6 +122,7 @@ export default function AuthorDashboardPage() {
     setCoverImage(post.coverImage || "");
     setExcerpt(post.excerpt);
     setContent(post.content);
+    setPreviewMode(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -116,6 +134,7 @@ export default function AuthorDashboardPage() {
 
     setSubmitting(true);
     setMessage(null);
+    setPublishedSlug(null);
 
     const payload = {
       title,
@@ -142,14 +161,18 @@ export default function AuthorDashboardPage() {
 
       if (res.ok && data.success) {
         setMessage({
-          text: editingId ? "Story updated successfully!" : "Your story has been published to the journal! ✨",
+          text: editingId
+            ? "Story updated successfully."
+            : publishStatus
+              ? "Your story has been published to the journal."
+              : "Draft saved to the journal.",
           type: "success",
         });
-        if (data.post?.slug) {
+        if (publishStatus && data.post?.slug) {
           setPublishedSlug(data.post.slug);
         }
         resetForm();
-        if (isAdmin) loadPosts();
+        loadPosts();
       } else {
         setMessage({ text: data.message || "Failed to save story.", type: "error" });
       }
@@ -169,9 +192,11 @@ export default function AuthorDashboardPage() {
       });
       if (res.ok) {
         loadPosts();
+      } else {
+        setMessage({ text: "Could not update story visibility.", type: "error" });
       }
-    } catch (err) {
-      console.error("Error toggling publish state:", err);
+    } catch {
+      setMessage({ text: "Could not update story visibility.", type: "error" });
     }
   };
 
@@ -185,350 +210,390 @@ export default function AuthorDashboardPage() {
       if (res.ok) {
         if (editingId === id) resetForm();
         loadPosts();
+      } else {
+        setMessage({ text: "Could not delete this story.", type: "error" });
       }
-    } catch (err) {
-      console.error("Error deleting post:", err);
+    } catch {
+      setMessage({ text: "Could not delete this story.", type: "error" });
     }
   };
 
+  if (authState === "checking") {
+    return (
+      <main className="author-experience">
+        <div className="author-desk__gate" role="status">
+          <span className="author-desk__icon" aria-hidden="true">
+            <Feather size={22} />
+          </span>
+          <p className="garden-kicker">For the author</p>
+          <p>Checking author access…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (authState === "unauthenticated") {
+    return (
+      <main className="author-experience">
+        <div className="author-desk__gate">
+          <span className="author-desk__icon" aria-hidden="true">
+            <Feather size={22} />
+          </span>
+          <p className="garden-kicker">For the author</p>
+          <h1>Author sign in required.</h1>
+          <p>Redirecting you to the writing desk sign in page.</p>
+          <Link href="/blog/write/login" className="garden-button">
+            Go to author sign in
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="author-experience min-h-screen bg-warm-cream/40 pt-10 sm:pt-16 pb-32 sm:pb-36 px-3.5 sm:px-6 md:px-8">
-      <BlogAuthWrapper>
-        <div className="max-w-4xl mx-auto">
-          {/* Top Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 sm:pb-8 mb-6 sm:mb-8 border-b border-stone-200/60">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-mypink/15 text-mypink flex items-center justify-center shadow-inner shrink-0">
-                <Feather size={20} className="sm:w-5 sm:h-5" />
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-handwriting text-stone-800">
-                  The writing desk
-                </h1>
-                <p className="text-[11px] sm:text-xs text-stone-500 font-sans">
-                  Write, edit and publish a memory or wish for Sharmila.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 self-end sm:self-auto">
-              <Link
-                href="/blog"
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white hover:bg-stone-50 border border-stone-200 text-xs font-medium text-stone-600 transition-colors shadow-xs"
-              >
-                <BookOpen size={13} /> Back to Journal
-              </Link>
-
-              {isAdmin && (
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium transition-colors shadow-xs"
-                >
-                  <LogOut size={12} /> Logout
-                </button>
-              )}
+    <main className="author-experience">
+      <div className="author-desk">
+        <header className="author-desk__header">
+          <div className="author-desk__brand">
+            <span className="author-desk__icon" aria-hidden="true">
+              <Feather size={22} />
+            </span>
+            <div>
+              <p className="garden-kicker">Author mode</p>
+              <h1 className="author-desk__title font-display">The writing desk</h1>
+              <p className="author-desk__subtitle">
+                Write, edit, and publish a memory or wish for Sharmila.
+              </p>
             </div>
           </div>
 
-          {/* Status / Success Message */}
-          <AnimatePresence>
-            {message && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className={`p-5 rounded-2xl mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs md:text-sm font-medium ${
-                  message.type === "success"
-                    ? "bg-green-50 text-green-800 border border-green-200 shadow-sm"
-                    : "bg-red-50 text-red-700 border border-red-200"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  {message.type === "success" ? (
-                    <CheckCircle size={18} className="text-green-600 shrink-0" />
-                  ) : (
-                    <AlertCircle size={18} className="text-red-500 shrink-0" />
-                  )}
-                  <span>{message.text}</span>
-                </div>
+          <div className="author-desk__header-actions">
+            <Link href="/blog" className="garden-button garden-button--soft">
+              <BookOpen size={15} aria-hidden="true" />
+              <span>Back to journal</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="garden-button garden-button--soft"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              <span>Logout</span>
+            </button>
+          </div>
+        </header>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {publishedSlug && (
-                    <Link
-                      href={`/blog/${publishedSlug}`}
-                      className="px-3.5 py-1.5 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-semibold shadow-sm transition-colors"
-                    >
-                      View Story →
-                    </Link>
-                  )}
-                  <button
-                    onClick={() => {
-                      setMessage(null);
-                      setPublishedSlug(null);
-                    }}
-                    className="text-stone-400 hover:text-stone-600 p-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <nav className="editor-jump" aria-label="Writing desk sections"><a href="#story-editor">Compose a story</a><a href="#story-library">Manage stories</a></nav>
-          {/* Editor Form Container */}
-          <div id="story-editor" className="bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-[2.5rem] p-4 xs:p-6 md:p-10 shadow-xl border border-white/80 mb-8 sm:mb-12">
-            <div className="flex items-center justify-between mb-5 sm:mb-6 pb-3.5 sm:pb-4 border-b border-stone-100">
-              <h2 className="text-lg sm:text-xl font-bold font-serif text-stone-800 flex items-center gap-2">
-                <FileText size={17} className="text-mypink" />
-                <span>{editingId ? "Edit Story" : "Compose Your Story or Wish"}</span>
-              </h2>
-
-              {editingId && (
-                <button
-                  onClick={resetForm}
-                  className="text-xs text-stone-500 hover:text-stone-800 underline"
-                >
-                  Cancel Edit
-                </button>
+        {message && (
+          <div
+            role={message.type === "error" ? "alert" : "status"}
+            className={`author-desk__status author-desk__status--${message.type}`}
+          >
+            <div className="author-desk__status-text">
+              {message.type === "success" ? (
+                <CheckCircle size={18} aria-hidden="true" />
+              ) : (
+                <AlertCircle size={18} aria-hidden="true" />
               )}
+              <span>{message.text}</span>
             </div>
 
-            <div className="space-y-4 sm:space-y-6">
-              {/* Author Name & Category */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1.5">
-                    Your Name (Author) *
-                  </label>
-                  <input
-                    type="text"
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="e.g., Praveen, Sharmila, A Bestie..."
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-mypink/40 text-stone-800"
-                  />
-                </div>
+            <div className="author-desk__status-actions">
+              {publishedSlug && (
+                <Link href={`/blog/${publishedSlug}`} className="garden-button">
+                  View story
+                </Link>
+              )}
+              <button
+                type="button"
+                aria-label="Dismiss message"
+                onClick={() => {
+                  setMessage(null);
+                  setPublishedSlug(null);
+                }}
+                className="author-desk__dismiss"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1.5">
-                    Category
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-mypink/40 text-stone-800"
-                  >
-                    <option value="Wishes">Wishes 🎂</option>
-                    <option value="Memories">Memories 📸</option>
-                    <option value="Stories">Stories 📖</option>
-                    <option value="Thoughts">Thoughts 💭</option>
-                    <option value="Adventures">Adventures 🌍</option>
-                  </select>
-                </div>
-              </div>
+        <nav className="editor-jump" aria-label="Writing desk sections">
+          <a href="#story-editor">Compose a story</a>
+          <a href="#story-library">Manage stories</a>
+        </nav>
 
-              {/* Title & Custom Slug */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1.5">
-                    Story / Wish Title *
-                  </label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g., Happy Birthday to my favorite person ✨"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-mypink/40 text-stone-800"
-                  />
-                </div>
+        <section id="story-editor" className="author-desk__card">
+          <div className="author-desk__card-head">
+            <h2 className="author-desk__card-title font-display">
+              <FileText size={19} aria-hidden="true" />
+              <span>{editingId ? "Edit story" : "Compose your story or wish"}</span>
+            </h2>
 
-                <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1.5">
-                    Cover Image URL (optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={coverImage}
-                    onChange={(e) => setCoverImage(e.target.value)}
-                    placeholder="/photos/image.jpg or https://..."
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-mypink/40 text-stone-800"
-                  />
-                </div>
-              </div>
+            {editingId && (
+              <button type="button" onClick={resetForm} className="quiet-action">
+                Cancel edit
+              </button>
+            )}
+          </div>
 
-              {/* Excerpt / Subtitle */}
+          <div className="author-desk__fields">
+            <div className="author-desk__row">
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-1.5">
-                  Short Subtitle / Teaser (optional)
+                <label htmlFor="story-author" className="author-desk__label">
+                  Your name (Author) *
                 </label>
                 <input
+                  id="story-author"
+                  type="text"
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="e.g., Praveen, Sharmila, A Bestie..."
+                  className="author-desk__input"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="story-category" className="author-desk__label">
+                  Category
+                </label>
+                <select
+                  id="story-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="author-desk__select"
+                >
+                  <option value="Wishes">Wishes</option>
+                  <option value="Memories">Memories</option>
+                  <option value="Stories">Stories</option>
+                  <option value="Thoughts">Thoughts</option>
+                  <option value="Adventures">Adventures</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="author-desk__row">
+              <div>
+                <label htmlFor="story-title" className="author-desk__label">
+                  Story / wish title *
+                </label>
+                <input
+                  id="story-title"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Happy Birthday to my favorite person"
+                  className="author-desk__input"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="story-slug" className="author-desk__label">
+                  Custom slug (optional)
+                </label>
+                <input
+                  id="story-slug"
+                  type="text"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder="auto-generated-from-title"
+                  className="author-desk__input"
+                />
+              </div>
+            </div>
+
+            <div className="author-desk__row">
+              <div>
+                <label htmlFor="story-cover" className="author-desk__label">
+                  Cover image URL (optional)
+                </label>
+                <input
+                  id="story-cover"
+                  type="text"
+                  value={coverImage}
+                  onChange={(e) => setCoverImage(e.target.value)}
+                  placeholder="/heroPagePhotos/IMG-20260128-WA0001.jpg or https://..."
+                  className="author-desk__input"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="story-excerpt" className="author-desk__label">
+                  Short subtitle / teaser (optional)
+                </label>
+                <input
+                  id="story-excerpt"
                   type="text"
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
                   placeholder="A short one-line summary or sweet note..."
-                  className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-mypink/40 text-stone-800"
+                  className="author-desk__input"
                 />
               </div>
-
-              {/* Content Editor with Preview Mode */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-stone-600">
-                    Your Story / Message (Markdown supported) *
-                  </label>
-                  <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-lg">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewMode(false)}
-                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                        !previewMode ? "bg-white text-stone-800 shadow-xs" : "text-stone-500"
-                      }`}
-                    >
-                      Write
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewMode(true)}
-                      className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                        previewMode ? "bg-white text-stone-800 shadow-xs" : "text-stone-500"
-                      }`}
-                    >
-                      Preview
-                    </button>
-                  </div>
-                </div>
-
-                {!previewMode ? (
-                  <textarea
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    rows={8}
-                    placeholder="Write your heartfelt message here... You can use paragraphs, **bold**, *italic*, > quotes, and [links](url)..."
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm font-sans focus:outline-none focus:ring-2 focus:ring-mypink/40 text-stone-800 leading-relaxed"
-                  />
-                ) : (
-                  <div className="min-h-[200px] p-4 sm:p-6 bg-stone-50/50 rounded-xl sm:rounded-2xl border border-stone-200">
-                    {content ? (
-                      <MarkdownRenderer content={content} />
-                    ) : (
-                      <p className="text-stone-400 italic text-xs sm:text-sm">Write something to see a live preview here ✨</p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 sm:pt-4 border-t border-stone-100">
-                <button
-                  type="button"
-                  onClick={() => handleSubmit(true)}
-                  disabled={submitting}
-                  className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-full bg-mypink hover:bg-[#702e58] text-white text-xs sm:text-sm font-semibold transition-all shadow-md flex items-center justify-center gap-2"
-                >
-                  <Send size={14} />
-                  <span>{editingId ? "Update Story" : "Publish to Journal 💖"}</span>
-                </button>
-              </div>
             </div>
-          </div>
 
-          {/* Admin Management Section (Visible if user is logged in as admin) */}
-          {isAdmin && (
-            <div id="story-library" className="bg-white/90 backdrop-blur-xl rounded-[2.5rem] p-6 md:p-8 shadow-xl border border-white/80">
-              <h2 className="text-xl font-bold font-serif text-stone-800 mb-6">
-                Story Management (Admin Mode - {posts.length})
-              </h2>
-
-              {loadingPosts ? (
-                <div className="py-8 text-center text-xs text-stone-400">Loading stories...</div>
-              ) : posts.length === 0 ? (
-                <div className="py-8 text-center text-xs text-stone-500">
-                  No stories found.
+            <div>
+              <div className="author-desk__content-head">
+                <label htmlFor="story-content" className="author-desk__label">
+                  Your story / message (Markdown supported) *
+                </label>
+                <div className="author-desk__tabs" role="group" aria-label="Editor view">
+                  <button
+                    type="button"
+                    aria-pressed={!previewMode}
+                    onClick={() => setPreviewMode(false)}
+                    className="author-desk__tab"
+                  >
+                    Write
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={previewMode}
+                    onClick={() => setPreviewMode(true)}
+                    className="author-desk__tab"
+                  >
+                    Preview
+                  </button>
                 </div>
+              </div>
+
+              {!previewMode ? (
+                <textarea
+                  id="story-content"
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  rows={8}
+                  placeholder="Write your heartfelt message here. You can use paragraphs, **bold**, *italic*, > quotes, and [links](url)."
+                  className="author-desk__textarea"
+                />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-stone-100 text-stone-400 font-semibold uppercase tracking-wider">
-                        <th className="pb-3">Title</th>
-                        <th className="pb-3">Author</th>
-                        <th className="pb-3">Category</th>
-                        <th className="pb-3">Status</th>
-                        <th className="pb-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 text-stone-700">
-                      {posts.map((p) => (
-                        <tr key={p.id} className="hover:bg-stone-50/50">
-                          <td className="py-3.5 font-medium pr-4">
-                            <Link
-                              href={`/blog/${p.slug}`}
-                              target="_blank"
-                              className="hover:text-mypink transition-colors line-clamp-1"
-                            >
-                              {p.title}
-                            </Link>
-                          </td>
-                          <td className="py-3.5 pr-4 text-stone-500">{p.authorName}</td>
-                          <td className="py-3.5 pr-4">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-stone-100 text-stone-600">
-                              {p.category}
-                            </span>
-                          </td>
-                          <td className="py-3.5 pr-4">
-                            <button
-                              onClick={() => handleTogglePublish(p)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-colors ${
-                                p.published
-                                  ? "bg-green-100 text-green-700 hover:bg-green-200"
-                                  : "bg-amber-100 text-amber-700 hover:bg-amber-200"
-                              }`}
-                            >
-                              {p.published ? <Eye size={11} /> : <EyeOff size={11} />}
-                              {p.published ? "Published" : "Draft"}
-                            </button>
-                          </td>
-                          <td className="py-3.5 text-right">
-                            <div className="inline-flex items-center gap-2">
-                              <button
-                                onClick={() => handleEdit(p)}
-                                className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors"
-                                title="Edit"
-                              >
-                                <Edit2 size={13} />
-                              </button>
-                              <button
-                                onClick={() => handleDelete(p.id)}
-                                className="p-1.5 rounded-lg hover:bg-rose-50 text-stone-400 hover:text-rose-600 transition-colors"
-                                title="Delete"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="author-desk__preview">
+                  {content ? (
+                    <MarkdownRenderer content={content} />
+                  ) : (
+                    <p className="author-desk__preview-empty">
+                      Write something to see a live preview here.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
-          )}
 
-          {/* Guest / Admin Footer */}
-          {!isAdmin && (
-            <div className="mt-12 text-center">
-              <Link
-                href="/blog/write/login"
-                className="text-[11px] text-stone-400 hover:text-stone-600 inline-flex items-center gap-1 transition-colors"
+            <div className="author-desk__actions">
+              <button
+                type="button"
+                onClick={() => handleSubmit(false)}
+                disabled={submitting}
+                className="garden-button garden-button--soft"
               >
-                <Lock size={10} /> Admin Moderation Login
-              </Link>
+                <span>Save as draft</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSubmit(true)}
+                disabled={submitting}
+                className="garden-button"
+              >
+                <Send size={15} aria-hidden="true" />
+                <span>{editingId ? "Update story" : "Publish story"}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="story-library" className="author-desk__card">
+          <div className="author-desk__card-head">
+            <h2 className="author-desk__card-title font-display">
+              <span>Story management ({posts.length})</span>
+            </h2>
+          </div>
+
+          {loadingPosts ? (
+            <p className="author-desk__empty" role="status">
+              Loading stories…
+            </p>
+          ) : postsError ? (
+            <p className="author-desk__empty" role="alert">
+              {postsError}
+            </p>
+          ) : posts.length === 0 ? (
+            <p className="author-desk__empty">No stories found.</p>
+          ) : (
+            <div className="author-desk__table-wrap">
+              <table className="author-desk__table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {posts.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <Link
+                          href={`/blog/${p.slug}`}
+                          target="_blank"
+                          className="author-desk__post-link"
+                        >
+                          {p.title}
+                        </Link>
+                      </td>
+                      <td className="author-desk__author-cell">{p.authorName}</td>
+                      <td>
+                        <span className="author-desk__chip">{p.category}</span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePublish(p)}
+                          className={`author-desk__status-btn ${
+                            p.published
+                              ? "author-desk__status-btn--published"
+                              : "author-desk__status-btn--draft"
+                          }`}
+                        >
+                          {p.published ? (
+                            <Eye size={13} aria-hidden="true" />
+                          ) : (
+                            <EyeOff size={13} aria-hidden="true" />
+                          )}
+                          <span>{p.published ? "Published" : "Draft"}</span>
+                        </button>
+                      </td>
+                      <td>
+                        <div className="author-desk__row-actions">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(p)}
+                            className="author-desk__icon-btn"
+                            aria-label={`Edit ${p.title}`}
+                            title="Edit"
+                          >
+                            <Edit2 size={15} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(p.id)}
+                            className="author-desk__icon-btn author-desk__icon-btn--danger"
+                            aria-label={`Delete ${p.title}`}
+                            title="Delete"
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
-        </div>
-      </BlogAuthWrapper>
+        </section>
+      </div>
     </main>
   );
 }
