@@ -9,7 +9,7 @@
  *   node scripts/generate-pin-hash.mjs <your-pin-or-password>
  *
  * Example:
- *   node scripts/generate-pin-hash.mjs 1910
+ *   node scripts/generate-pin-hash.mjs <your-4-digit-pin>
  */
 
 import crypto from "crypto";
@@ -20,7 +20,7 @@ if (!input) {
   console.log("\n❌ Please provide a PIN or password to hash.");
   console.log("Usage: node scripts/generate-pin-hash.mjs <input>\n");
   console.log("Example:");
-  console.log("  node scripts/generate-pin-hash.mjs 1910\n");
+  console.log("  node scripts/generate-pin-hash.mjs <your-4-digit-pin>\n");
   process.exit(1);
 }
 
