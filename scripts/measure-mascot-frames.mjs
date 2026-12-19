@@ -5,8 +5,8 @@ const require = createRequire(import.meta.url);
 const sharp = createRequire(require.resolve("next/package.json"))("sharp");
 
 const sources = {
-  actions: { file: "public/pet/actions-v3.png", cuts: [0, 230, 434, 627, 815, 1028, 1254], referenceHeight: 155 },
-  locomotion: { file: "public/pet/locomotion-v2.png", cuts: [0, 362, 724], referenceHeight: 335 },
+  actions: { file: "public/pet/actions-v3.webp", cuts: [0, 230, 434, 627, 815, 1028, 1254], referenceHeight: 155 },
+  locomotion: { file: "public/pet/locomotion-v2.webp", cuts: [0, 181, 362], referenceHeight: 167.5 },
 };
 
 async function measure() {

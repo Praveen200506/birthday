@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import GardenBlogLock from "./GardenBlogLock";
 
 interface BlogAuthWrapperProps {
@@ -34,20 +33,9 @@ export default function BlogAuthWrapper({ children }: BlogAuthWrapperProps) {
     );
   }
 
-  return (
-    <AnimatePresence mode="wait">
-      {!isAuthenticated ? (
-        <GardenBlogLock onUnlock={() => setIsAuthenticated(true)} />
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-        >
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
+  return !isAuthenticated ? (
+    <GardenBlogLock onUnlock={() => setIsAuthenticated(true)} />
+  ) : (
+    <div className="ks-panel-enter">{children}</div>
   );
 }

@@ -783,9 +783,12 @@
 .garden-lock__hero-preview .garden-kicker,
 .garden-lock__hero-preview .garden-hero__title,
 .garden-lock__hero-preview .garden-hero__description,
-.garden-lock__hero-preview .garden-hero__portrait {
+.garden-lock__hero-preview .garden-hero__portrait,
+.garden-lock__backdrop .ambient-bloom,
+.garden-lock__backdrop .ambient-sparkle {
   animation: none;
   opacity: 1;
+  will-change: auto;
 }
 .garden-lock__hero-copy {
   min-width: 0;
@@ -2001,6 +2004,25 @@
 .keepsake-finale__accent {
   color: var(--ks-finalaccent);
 }
+.keepsake-finale__inner {
+  animation: ks-rise 0.8s 0.15s ease-out both;
+}
+.keepsake-finale__cta {
+  animation: ks-rise 0.5s 0.7s ease-out both;
+}
+@keyframes ks-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.ks-panel-enter {
+  animation: ks-panel-in 0.22s ease-out both;
+}
 
 /* Journal & Author Desk */
 .journal-experience {
@@ -2808,7 +2830,10 @@
   aspect-ratio: 1;
 }
 .chibi-pet-sprite {
-  filter: drop-shadow(0 8px 16px rgba(68, 36, 82, 0.16));
+  position: relative;
+}
+.chibi-pet-shadow {
+  background: radial-gradient(ellipse at center, rgba(92, 54, 107, 0.26) 0%, transparent 72%);
 }
 .mascot-dock {
   display: inline-flex;

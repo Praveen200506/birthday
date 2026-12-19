@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import confetti from "canvas-confetti";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { ArrowRight, RotateCcw, Sparkles, X } from "lucide-react";
 import { birthdayConfig } from "@/data/birthdayConfig";
 import GardenCake from "./GardenCake";
