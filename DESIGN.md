@@ -18,5 +18,5 @@ All text/surface contrast pairs exceed the 4.5:1 WCAG AA floor (`tests/keepsakeP
 
 ## Performance & Motion
 - Pure CSS GPU-composited ambient sparkles and gentle bloom float (`transform` and `opacity` only), respecting `prefers-reduced-motion`.
-- True natural-aspect masonry photo grids (`content-visibility: auto`) displaying all 37 local photographs plus dynamic Supabase memories without cropping or hidden slices.
+- True natural-aspect masonry photo grids (`content-visibility: auto`) displaying all 20 local photographs plus dynamic Supabase memories without cropping or hidden slices.
 - Single cohesive theme across all pages (`/` home, `/unlock`, `/memories`, `/letter`, `/surprise`, `/blog`) with persistent 5-outfit mascot wardrobe (`Classic`, `Lavender`, `Cherry`, `Marigold`, `Velvet`).

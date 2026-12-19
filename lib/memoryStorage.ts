@@ -35,15 +35,3 @@ export function createMemoryStorageClient() {
     },
   });
 }
-
-/**
- * Never permit production memory uploads to rely on the development fallback
- * author password or a known default signing secret.
- */
-export function hasSecureMemoryAdminConfiguration(): boolean {
-  if (process.env.NODE_ENV !== "production") return true;
-
-  const passwordHash = process.env.BLOG_ADMIN_PASSWORD_HASH?.trim() || "";
-  const sessionSecret = process.env.BLOG_ADMIN_SESSION_SECRET?.trim() || "";
-  return /^[a-f0-9]{64}$/i.test(passwordHash) && sessionSecret.length >= 32;
-}
