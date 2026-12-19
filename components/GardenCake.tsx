@@ -11,6 +11,7 @@ export default function GardenCake({
 }) {
   const [candles, setCandles] = useState([true, true, true, true, true]);
   const [puffed, setPuffed] = useState<boolean[]>([false, false, false, false, false]);
+  const candlesRef = useRef(candles);
   const remaining = candles.filter(Boolean).length;
   const timer = useRef<number | null>(null);
 
@@ -19,13 +20,16 @@ export default function GardenCake({
   }, []);
 
   const blowOut = (index: number) => {
-    if (!candles[index]) return;
-    const next = candles.map((lit, candleIndex) => (candleIndex === index ? false : lit));
+    if (!candlesRef.current[index]) return;
+    const next = candlesRef.current.map((lit, candleIndex) => (candleIndex === index ? false : lit));
+    candlesRef.current = next;
     setCandles(next);
     setPuffed((prev) => prev.map((wasPuffed, candleIndex) => (candleIndex === index ? true : wasPuffed)));
     const count = next.filter(Boolean).length;
     onRemainingChange?.(count);
-    if (count === 0) timer.current = window.setTimeout(onAllCandlesOut, 750);
+    if (count === 0 && timer.current === null) {
+      timer.current = window.setTimeout(onAllCandlesOut, 750);
+    }
   };
 
   return (

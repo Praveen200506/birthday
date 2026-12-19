@@ -1,10 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import KeepsakeDialog from "./KeepsakeDialog";
 
 const FinalScene = () => {
   const [show, setShow] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const trigger = () => setShow(true);
@@ -15,37 +17,30 @@ const FinalScene = () => {
   if (!show) return null;
 
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center keepsake-finale"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <KeepsakeDialog
+      className="keepsake-finale"
+      label="Final birthday message"
+      onClose={() => setShow(false)}
     >
-      <motion.div
-        className="max-w-2xl px-4 text-center sm:px-6"
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 1 }}
-      >
+      <div className="keepsake-finale__inner max-w-2xl px-4 text-center sm:px-6">
         <p className="font-display text-3xl leading-relaxed sm:text-5xl">
           Some people become memories.
           <br />
           <span className="keepsake-finale__accent">You became my favorite story.</span>
         </p>
 
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5, duration: 0.5 }}
+        <button
+          type="button"
           onClick={() => {
             setShow(false);
-            window.location.href = "/";
+            router.push("/");
           }}
-          className="mt-10 rounded-full border border-current px-6 py-3 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+          className="keepsake-finale__cta mt-10 rounded-full border border-current px-6 py-3 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
         >
           Back to the homepage
-        </motion.button>
-      </motion.div>
-    </motion.div>
+        </button>
+      </div>
+    </KeepsakeDialog>
   );
 };
 

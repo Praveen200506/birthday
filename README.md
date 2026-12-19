@@ -1,206 +1,166 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sharmila's Birthday Keepsake & Private Journal
+
+A personalized birthday keepsake web app dedicated to Sharmila, styled in a single lavender and blush theme with `Bodoni Moda` and `Nunito Sans` typography (`next/font/google`). It includes a 20-photo local album, a dynamic Supabase-backed Memory Room, a sealed letter, an interactive candle-blowing surprise, a roaming companion mascot with a 5-outfit wardrobe, and a private PostgreSQL-backed journal.
+
+See [DESIGN.md](DESIGN.md) for palette tokens, typography, and motion notes.
+
+---
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Without a valid website session, protected pages redirect to `/unlock` and protected API routes return `401`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Verification
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx next typegen && npm run lint && npx tsc --noEmit && node --experimental-strip-types --test tests/*.test.mjs
+```
 
 ---
 
-# 🌸 Birthday App & Private Journal — Complete Guide
-
-A personalized, interactive birthday celebration web app dedicated to Sharmila, featuring interactive memories, love letter, candle-blowing cake, and a private personal journal/blog with PostgreSQL database persistence.
-
----
-
-## 🧭 Routes Overview
+## Routes Overview
 
 | Route | Description | Protection |
 |---|---|---|
-| `/` | Landing page with Polaroid photo wall & parallax | Global PIN (`1910`) |
-| `/memories` | Draggable photo memory cards with lightbox & shuffle | Global PIN (`1910`) |
-| `/letter` | Handwritten typewriter letter | Global PIN (`1910`) |
-| `/surprise` | Interactive cake with blowable candles & confetti | Global PIN (`1910`) |
-| `/blog` | Personal journal & stories feed | Separate Blog PIN (`BLOG_PIN_HASH`) |
-| `/blog/[slug]` | Individual story article view | Separate Blog PIN (`BLOG_PIN_HASH`) |
-| `/blog/write` | Author writing desk (compose, edit, publish, draft) | Author Password (`BLOG_ADMIN_PASSWORD_HASH`) |
-| `/blog/write/login` | Author desk login portal | Public |
+| `/unlock` | Passcode lock screen (generic `<head>` metadata while locked) | Public |
+| `/` | Home album displaying all 20 local photographs in natural-aspect masonry with lightbox (`hero.mp3`) | Site Session (`SITE_ACCESS_HASH`) |
+| `/memories` | Dynamic Memory Room with search, newest/oldest sort, shuffle, lightbox, direct signed upload, and visible card/viewer edit & delete (`memories.mp3`) | Site Session |
+| `/letter` | Sealed birthday letter with direct-read view (`memories.mp3`) | Site Session |
+| `/surprise` | Interactive cake with blowable candles, confetti, and wish card (`surprise.mp3`) | Site Session |
+| `/blog` | Personal journal and stories feed with sorting (`blog.mp3`) | Site Session + Blog Reader PIN (`BLOG_PIN_HASH`) |
+| `/blog/[slug]` | Individual story article view (`blog.mp3`) | Site Session + Blog Reader PIN (`BLOG_PIN_HASH`) |
+| `/blog/write` | Journal writing desk with Markdown preview, draft/publish toggle, custom slug, edit, and delete (`blog.mp3`) | Site Session + Journal PIN (`BLOG_PIN_HASH`) |
+| `/blog/write/login` | Redirects to `/blog/write` | Site Session |
+
+### Audio Tracks
+
+Page music lives under `public/music/` and maps by route in `components/GardenAudioPlayer.tsx`:
+
+- `/` → `hero.mp3`
+- `/memories`, `/letter` → `memories.mp3`
+- `/surprise` → `surprise.mp3`
+- `/blog` → `blog.mp3`
 
 ---
 
-## 🗄️ Database Setup (PostgreSQL)
+## Database Setup (PostgreSQL & Prisma)
 
-The blog uses **Prisma ORM** with **PostgreSQL**. You can use any free-tier or local PostgreSQL provider:
+The journal (`BlogPost`) and Memory Room (`Memory`) use **Prisma ORM** with **PostgreSQL**.
 
-### Option A: Free Hosted PostgreSQL (Recommended for Vercel)
-1. **Neon** (https://neon.tech) or **Supabase** (https://supabase.com) or **Vercel Postgres**.
-2. Create a free PostgreSQL database and copy the connection string (`DATABASE_URL`).
-3. Set `DATABASE_URL` in your `.env` file and Vercel Environment Variables.
+1. Provision a PostgreSQL database (for example, Neon, Supabase, or local Docker Postgres).
+2. Configure `DATABASE_URL` (and `DIRECT_URL` if your Prisma setup uses a direct connection alongside a pooled URL) in `.env` and Vercel Environment Variables.
+3. Apply the schema once in an environment with `DATABASE_URL` configured (do not add `db push` to the Vercel build command):
 
-### Option B: Local Docker PostgreSQL
-To run PostgreSQL locally with Docker:
 ```bash
-docker run --name birthday-postgres \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=birthday_db \
-  -p 5432:5432 -d postgres:16-alpine
-```
-Then set in `.env`:
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/birthday_db?schema=public"
-```
-
-### Prisma Commands:
-```bash
-# Generate Prisma Client types
 npx prisma generate
-
-# Push schema directly to your database (without migration files)
 npx prisma db push
-
-# Or create a migration
-npx prisma migrate dev --name init
 ```
+
+`npm install` runs `prisma generate` via `postinstall`.
 
 ---
 
-## 🔐 Generating Hashes for Secrets
+## Generating Hashes & Secrets
 
-To generate SHA-256 hashes for your PIN and Author Password:
+Generate the website access hash (`scrypt` salt + digest):
 
 ```bash
-# Generate Blog PIN hash (e.g. 4-digit PIN)
-node scripts/generate-pin-hash.mjs 1910
-
-# Generate Author Password hash
-node scripts/generate-pin-hash.mjs yourSecretPassword
+node scripts/generate-site-access-hash.mjs '<new private access code>'
 ```
 
-Copy the generated hash values into `.env`:
-```env
-BLOG_PIN_HASH="<generated_pin_hash>"
-BLOG_ADMIN_PASSWORD_HASH="<generated_password_hash>"
+Generate a SHA-256 hash for the single journal PIN:
+
+```bash
+# 4-digit journal PIN (reading and writing)
+node scripts/generate-pin-hash.mjs <your-4-digit-pin>
 ```
 
----
+Generate independent random 32+ character secrets for session signing and cron auth:
 
-## 📧 Visitor Email Notifications (Resend)
+```bash
+openssl rand -hex 32
+```
 
-1. Sign up for free at [Resend](https://resend.com).
-2. Generate an API Key and set it in `.env`:
-   ```env
-   RESEND_API_KEY="re_..."
-   NOTIFICATION_EMAIL="your-email@example.com"
-   RESEND_FROM="Birthday App <onboarding@resend.dev>"
-   ```
-3. Whenever someone visits the website, an email is dispatched with device, browser, OS, and approximate location.
-4. Notifications are automatically rate-limited and deduplicated per visitor session (30-minute window) so you won't receive spam on page refreshes.
-5. Email dispatching is non-blocking and will never disrupt or slow down the visitor's browsing experience.
+Do not commit passcodes, generated hashes, or secrets.
 
 ---
 
-## 🚀 Deploying to Vercel
+## Environment Variables
 
-1. Push your repository to GitHub / GitLab.
-2. Import the project into **Vercel**.
-3. Add the following **Environment Variables** in Vercel Project Settings:
-   - `DATABASE_URL`: Your PostgreSQL connection string (Neon, Supabase, or Vercel Postgres).
-   - `BLOG_PIN_HASH`: SHA-256 hash of your 4-digit reader PIN.
-   - `BLOG_SESSION_SECRET`: Random 32+ character string for reader session signing.
-   - `BLOG_ADMIN_PASSWORD_HASH`: SHA-256 hash of your author password.
-   - `BLOG_ADMIN_SESSION_SECRET`: Random 32+ character string for admin session signing.
-   - `RESEND_API_KEY`: Your Resend API key (optional for visitor alerts).
-   - `NOTIFICATION_EMAIL`: Your email address for visitor alerts.
-   - `RESEND_FROM`: (Optional) Verified sender email or `onboarding@resend.dev`.
-4. Ensure the Build Command is `prisma generate && next build` or standard `npm run build` (Prisma will automatically generate on build).
-5. Deploy! Vercel Analytics and Speed Insights will automatically be active.
+See `.env.example` for the full template.
 
-
+| Variable | Required | Purpose |
+|---|---|---|
+| `SITE_ACCESS_HASH` | Yes | `32-hex-salt:128-hex-scrypt-hash` for unlocking the website |
+| `SITE_SESSION_SECRET` | Yes | Random 32+ char secret for signing the 24-hour site session cookie |
+| `DATABASE_URL` | For Memories & Journal | PostgreSQL connection string for Prisma |
+| `DIRECT_URL` | Optional | Direct PostgreSQL connection string when using pooled `DATABASE_URL` |
+| `CRON_SECRET` | Yes (production) | Random 32+ char secret required as `Authorization: Bearer <CRON_SECRET>` for the daily `/api/keepalive` Vercel Cron route |
+| `SUPABASE_URL` | For Memories | Server-side Supabase project URL |
+| `SUPABASE_ANON_KEY` | Optional | Server-side Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | For Memories | Server-only Supabase service-role key (never prefix with `NEXT_PUBLIC_`) |
+| `SUPABASE_STORAGE_BUCKET` | For Memories | Storage bucket name (default `birthday-assets`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | For Memories | Public Supabase project URL (same project as `SUPABASE_URL`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | For Memories | Public Supabase anon/publishable key for direct signed uploads |
+| `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | For Memories | Public bucket name matching `SUPABASE_STORAGE_BUCKET` |
+| `BLOG_PIN_HASH` | For Journal & Writing Desk | SHA-256 hash of the single 4-digit journal PIN |
+| `BLOG_SESSION_SECRET` | For Journal & Writing Desk | Random 32+ char secret for journal session signing |
+| `RESEND_API_KEY` | Optional | Resend API key for visitor email notifications |
+| `NOTIFICATION_EMAIL` | Optional | Recipient email address for visitor notifications |
+| `RESEND_FROM` | Optional | Verified sender email or `onboarding@resend.dev` |
 
 ---
 
-## 🖼️ Dynamic Memories Gallery
+## Dynamic Memories Gallery
 
-The Memories page starts empty and now reads its memories from PostgreSQL. The author can add a photo and optional caption from the gallery; the browser uploads the image directly to Supabase Storage with a short-lived signed upload token, and the app saves the title, caption, public image URL, storage path, and timestamp in the `Memory` table. New memories appear immediately and remain available on later visits.
+The Memory Room (`/memories`) reads records from PostgreSQL and supports search, newest/oldest sorting, shuffle, keyboard-accessible lightbox viewing, direct browser image uploads, and edit/delete controls directly on each memory card and in the viewer.
 
-### One-time setup
+### Upload flow
 
-1. In Supabase Storage, create a **public** bucket named `birthday-assets` (or choose another name and use it consistently below). Public access is required for the gallery's image URLs to display to visitors.
-2. Add the variables from `.env.example` to your local environment and Vercel Project Settings:
-   - `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL`: the same Supabase project URL.
-   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role key; server only, **never** prefix it with `NEXT_PUBLIC_`.
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: the project's public anon/publishable key.
-   - `SUPABASE_STORAGE_BUCKET` and `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET`: the same bucket name (default `birthday-assets`).
-   - `DATABASE_URL` (and `DIRECT_URL`, if your Prisma setup uses it): PostgreSQL connection strings.
-3. Apply the updated Prisma schema to the database once:
-   ```bash
-   npx prisma generate
-   npx prisma db push
-   ```
-   The `Memory` table must exist before uploads can be saved. Run these commands in an environment with the correct `DATABASE_URL`; do not add schema-push to the Vercel build command.
-4. Configure the website access hash and session secret as documented below. Memory reads and uploads require a valid website session. Journal author credentials are separate.
-5. Set the Storage bucket's maximum file size to **15 MB or less** and restrict allowed MIME types to `image/jpeg`, `image/png`, `image/webp`, and `image/gif`.
+The legacy `/api/memories/upload` endpoint has been removed. Uploads now use a two-step direct flow that avoids serverless request-body size limits:
 
-### Add a memory
+1. `POST /api/memories/upload-url` verifies the website session, rate-limits requests, validates image MIME type (`image/jpeg`, `image/png`, `image/webp`, `image/gif`) and size (up to 15 MB), and returns a short-lived signed Supabase Storage upload token.
+2. The browser uploads directly to Supabase Storage, then calls `POST /api/memories` to verify the uploaded object's metadata in Storage and save the `Memory` row idempotently.
 
-Unlock the website, then open **Memories** and choose **Add a memory**. Choose an image (JPG, PNG, WebP, or GIF, up to 15 MB), enter a title and optional caption, and save it. The gallery is no longer seeded from the old hard-coded image list.
+Editing (`PATCH /api/memories/[id]`) and deleting (`DELETE /api/memories/[id]`) require a valid website session and matching request origin (`sameOrigin`).
 
-Images stored in a public bucket can be opened by anyone who knows their public URL. The server-side website session protects the gallery APIs, not independently public storage URLs.
+### One-time Supabase Storage setup
 
+1. Create a **public** bucket named `birthday-assets` (or configure another name consistently in both `SUPABASE_STORAGE_BUCKET` and `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET`).
+2. Set the bucket maximum file size to **15 MB or less** and allow only `image/jpeg`, `image/png`, `image/webp`, and `image/gif`.
+3. Note that files in a public bucket remain accessible to anyone who knows their direct URL; the website session protects the APIs, not independently public storage URLs.
 
-## Website access control — required before deployment
+---
 
-1. Choose a **new** private access code (prefer a long, unique passphrase; the previous client-side code is not secret).
-2. Run `node scripts/generate-site-access-hash.mjs '<new private access code>'` locally, and set its output as `SITE_ACCESS_HASH` in Vercel and local .env. Do not commit the code or output.
-3. Set `SITE_SESSION_SECRET` to a new random secret (e.g. `openssl rand -hex 32`). Keep it separate from journal session secrets.
-4. Configure both variables for Preview and Production **before merging**, and verify the preview. The website intentionally fails closed without them.
-5. Keep Supabase bucket file-size and MIME restrictions enabled. The gallery now uploads directly with a signed token, avoiding the Vercel request body limit. Metadata finalization checks storage metadata and is idempotent; periodically remove confirmed orphaned objects after a grace period.
+## Security Controls
 
-### Remaining security work
+- **Fail-closed website lock:** `proxy.ts` enforces `SITE_SESSION_COOKIE` on `/`, `/letter/:path*`, `/memories/:path*`, `/surprise/:path*`, `/blog/:path*`, `/api/memories/:path*`, `/api/blog/:path*`, and `/api/notify-visit`, setting `Cache-Control: private, no-store`. The site session expires after 24 hours, and the navigation Lock button clears sessions.
+- **Unauthenticated metadata privacy:** `app/layout.tsx` uses `generateMetadata()` to return a generic title (`Private Keepsake`) and description (`Enter the passcode to open.`) with `robots: { index: false, follow: false }` when locked.
+- **Security headers:** `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `Strict-Transport-Security: max-age=31536000; includeSubDomains` in production.
+- **Origin checks (`sameOrigin`):** `lib/requestSecurity.ts` enforces origin/host matching on `/api/site-auth` (`POST`/`DELETE`), `/api/blog/auth` (`POST`/`DELETE`), `/api/blog/posts` (`POST`), `/api/blog/posts/[id]` (`PUT`/`DELETE`), `/api/memories/[id]` (`PATCH`/`DELETE`), and `/api/notify-visit` (`POST`), with inline origin checks when an `Origin` header is present on `/api/memories` (`POST`) and `/api/memories/upload-url` (`POST`).
+- **Remaining security considerations:** Static assets under `public/` and public Supabase object URLs are not gated by session auth. For strict photo privacy, migrate personal assets to a private bucket with signed read URLs and review repository history. Rate limiting is process-local; add a distributed limiter or Vercel Firewall rules for production abuse protection.
 
-- The website session expires after 24 hours and the navigation Lock button also clears journal sessions. The original four-digit date was publicly committed; rotate it.
-- Public repository assets, static files and existing public Supabase object URLs remain accessible independently of the website. For actual photo privacy, migrate personal assets to a separate private bucket and return short-lived signed read URLs; remove public copies and review repository history. This PR does not move or delete existing data.
-- Rate limiting is still process-local. Configure a distributed limiter or Vercel firewall rate-limit rules for site and journal authentication, uploads and visitor notifications before relying on this for sensitive content.
-- Journal hashes are unchanged for compatibility; migrate legacy password hashes separately. Visitor email notifications run only after website unlock; inform visitors about analytics and notifications.
-- Test the preview: unauthenticated protected pages redirect to /unlock and protected APIs return 401; correct code unlocks; journal articles require journal authentication; upload a test image above 4.5 MB and below 15 MB; lock again and verify session expiry. Review CI before merging.
+---
 
+## Companion Wardrobe
 
-## Appearance
-Choose Cherry, Marigold, Lavender or Velvet on the invitation or navigation. A first-party cookie remembers the preference. See [DESIGN.md](DESIGN.md) for design principles and preview checks. No new environment variables are required.
+Choose **Classic, Lavender, Cherry, Marigold, or Velvet** from the companion's own action menu. Selection persists in a first-party cookie (`keepsake_mascot`).
 
-The appearance menu offers visual swatches. The home chapter links, searchable and sortable memories, keyboard-accessible photograph viewers, direct-read letter alternative, candle progress, and journal sorting/retry are available in all four themes.
+- **Classic** remains the default and uses the original sprite sheets.
+- **Lavender, Cherry, Marigold, and Velvet** use 12-frame action sprite sheets in `public/pet/outfits/actions/*.webp` (legacy static cutouts were removed).
+- The companion stays visible on `/letter`; autonomous roaming pauses while reading, and you can still drag or interact with it directly.
 
+---
 
-## Companion wardrobe
-Choose **Classic, Cherry, Marigold, Lavender or Velvet** from Appearance → Choose mascot, or the companion’s own action menu. The mascot selection is saved independently of the theme in a first-party cookie. Classic remains the default and retains the original 48-frame sprites. The four approved illustrations are optimized transparent WebP cutouts, rendered with state-specific whole-body motion; the roaming controller, drag, hints, walking/running, following, rest and wake commands are shared. Their animation is not yet equivalent to the classic articulated limb frames. Full pose sheets would be needed for that. The companion stays hidden on the letter page, as in the original site. Verify all actions, reload persistence, mobile touch, reduced motion and fallback to classic in the preview.
+## Deploying to Vercel
+
+1. Push the repository to GitHub / GitLab and import it into **Vercel**.
+2. Set the required Environment Variables listed above for both **Preview** and **Production** before verifying.
+3. Ensure `DATABASE_URL` (and `DIRECT_URL`, if used) points to your database and run `npx prisma db push` once beforehand.
+4. Set `CRON_SECRET` so the daily `/api/keepalive` Vercel Cron job succeeds in production.
+5. Deploy with the standard `npm run build` command. Vercel Analytics and Speed Insights run after unlock.

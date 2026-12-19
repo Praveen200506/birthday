@@ -27,11 +27,24 @@ const nunito = Nunito_Sans({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: birthdayConfig.site.title,
-  description: birthdayConfig.site.description,
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const jar = await cookies();
+  const unlocked = verifySiteSession(jar.get(SITE_SESSION_COOKIE)?.value);
+
+  if (!unlocked) {
+    return {
+      title: "Private Keepsake",
+      description: "Enter the passcode to open.",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  return {
+    title: birthdayConfig.site.title,
+    description: birthdayConfig.site.description,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

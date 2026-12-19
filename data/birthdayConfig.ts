@@ -24,8 +24,8 @@ export const birthdayConfig = {
   ],
   letter: {
     salutation: "Dear Sharmila,",
-    message: "Hey Happy Birthday!.. Be happy and stay strong.. I hope you get everything you want. Be you..!✨ Once again happy birthday - from your former friend",
-    signOff: "from ur frnd ✨",
+    message: "Hey Happy Birthday!.. Be happy and stay strong.. I hope you get everything you want. Be you..!✨ Once again happy birthday - from your best friend",
+    signOff: "from your best friend ✨",
   },
   memories: {
     eyebrow: "Little things, forever memories",

@@ -51,20 +51,28 @@ async function readFallbackDimensions(filePath: string, fallbackWidth = 960, fal
   return { width: fallbackWidth, height: fallbackHeight };
 }
 
+let cachedHeroPhotos: AlbumPhoto[] | null = null;
+
 /** Return every photograph in public/heroPagePhotos for the homepage gallery (no limit/truncation). */
 export async function getHeroPhotos(): Promise<AlbumPhoto[]> {
+  if (process.env.NODE_ENV === "production" && cachedHeroPhotos) {
+    return cachedHeroPhotos;
+  }
+
   let files;
   try {
     files = await readdir(photoDirectory, { withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return heroImages.map((item, idx) => ({
+      const fallback = heroImages.map((item, idx) => ({
         id: `hero-${idx}`,
         src: `/${item.path.split("/").map(encodeURIComponent).join("/")}`,
         width: item.width,
         height: item.height,
         title: `Birthday photograph ${idx + 1}`,
       }));
+      if (process.env.NODE_ENV === "production") cachedHeroPhotos = fallback;
+      return fallback;
     }
     throw error;
   }
@@ -74,7 +82,7 @@ export async function getHeroPhotos(): Promise<AlbumPhoto[]> {
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-  return Promise.all(
+  const result = await Promise.all(
     names.map(async (filename, idx) => {
       const relativePath = `heroPagePhotos/${filename}`;
       const manifest = metaByPath.get(relativePath);
@@ -91,4 +99,6 @@ export async function getHeroPhotos(): Promise<AlbumPhoto[]> {
       };
     }),
   );
+  if (process.env.NODE_ENV === "production") cachedHeroPhotos = result;
+  return result;
 }

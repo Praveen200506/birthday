@@ -2,25 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma, isDatabaseConfigured, withDbTimeout } from "@/lib/db";
 import {
-  verifyBlogAdminSession,
   verifyBlogReaderSession,
-  BLOG_ADMIN_SESSION_COOKIE,
   BLOG_SESSION_COOKIE,
 } from "@/lib/blogAuth";
+import { sameOrigin } from "@/lib/requestSecurity";
 import { calculateReadingTime, slugify, sanitizeHtml } from "@/lib/blogUtils";
 
 // GET /api/blog/posts - List posts
 export async function GET(req: NextRequest) {
-  // Check reader or admin session
   const readerToken = req.cookies.get(BLOG_SESSION_COOKIE)?.value;
-  const adminToken = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
-
-  const isReader = verifyBlogReaderSession(readerToken);
-  const isAdmin = verifyBlogAdminSession(adminToken);
-
-  if (!isReader && !isAdmin) {
+  if (!verifyBlogReaderSession(readerToken)) {
     return NextResponse.json(
-      { success: false, message: "Blog PIN authentication required.", locked: true },
+      { success: false, message: "Journal PIN authentication required.", locked: true },
       { status: 401 }
     );
   }
@@ -38,7 +31,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category");
     const search = searchParams.get("search");
-    const includeDrafts = searchParams.get("all") === "true" && isAdmin;
+    const includeDrafts = searchParams.get("all") === "true";
 
     const where: Prisma.BlogPostWhereInput = {};
 
@@ -82,14 +75,20 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/blog/posts - Create post (Admin only)
+// POST /api/blog/posts - Create post (requires journal PIN session)
 export async function POST(req: NextRequest) {
-  const adminToken = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
-
-  if (!verifyBlogAdminSession(adminToken)) {
+  if (!sameOrigin(req.headers)) {
     return NextResponse.json(
-      { success: false, message: "Author privileges are required to publish journal stories." },
+      { success: false, message: "Manage journal stories from this website only." },
       { status: 403 }
+    );
+  }
+
+  const readerToken = req.cookies.get(BLOG_SESSION_COOKIE)?.value;
+  if (!verifyBlogReaderSession(readerToken)) {
+    return NextResponse.json(
+      { success: false, message: "Journal PIN authentication required.", locked: true },
+      { status: 401 }
     );
   }
 

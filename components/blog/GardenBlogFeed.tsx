@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Search, Sparkles } from "lucide-react";
 import type { BlogPostItem } from "@/lib/blogTypes";
+import { needsUnoptimizedImage } from "@/lib/galleryImage";
 
 const categories = ["All", "Memories", "Stories", "Thoughts", "Wishes", "Adventures"];
 
@@ -23,6 +24,7 @@ function StoryCard({ post, featured = false }: { post: BlogPostItem; featured?: 
             alt=""
             fill
             sizes={featured ? "(max-width: 800px) 90vw, 55vw" : "(max-width: 800px) 90vw, 30vw"}
+            unoptimized={needsUnoptimizedImage(post.coverImage)}
           />
         ) : (
           <span aria-hidden="true">{post.title.charAt(0)}</span>

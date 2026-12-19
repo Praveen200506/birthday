@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { birthdayConfig } from "@/data/birthdayConfig";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { Sparkles, X, ChevronDown, Shirt } from "lucide-react";
 import CompanionSprite from "./CompanionSprite";
 import { useCompanionWardrobe } from "./CompanionWardrobe";
 import { getMascotOutfit } from "@/lib/mascotWardrobe";
+import { getInitialPetPosition, getPetMenuPlacement, type PetMenuPlacement } from "@/lib/mascotLayout";
 import type { PetState } from "@/lib/mascotAnimation";
 
 type Point = { x: number; y: number };
@@ -44,7 +45,12 @@ export default function RoamingMascot() {
   const [messageIndex, setMessageIndex] = useState(0);
   const [hintPlacement, setHintPlacement] = useState({ left: 0, top: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPlacement, setMenuPlacement] = useState({ left: 0, top: 0 });
+  const [menuPlacement, setMenuPlacement] = useState<PetMenuPlacement>({
+    left: 0,
+    top: 0,
+    width: 216,
+    maxHeight: 380,
+  });
   const [roamingPaused, setRoamingPaused] = useState(false);
   const [celebratingBurst, setCelebratingBurst] = useState(false);
   const introShownRef = useRef(false);
@@ -52,12 +58,13 @@ export default function RoamingMascot() {
   const [petMotion, setPetMotion] = useState<{ state: PetState; version: number }>({ state: "idle", version: 0 });
   const petState = petMotion.state;
   const [facingLeft, setFacingLeft] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [initialPosition, setInitialPosition] = useState<Point | null>(null);
   const [dragging, setDragging] = useState(false);
   const [cursorNear, setCursorNear] = useState(false);
 
   const petRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
+  const boundsCacheRef = useRef<{ minX: number; maxX: number; minY: number; maxY: number } | null>(null);
   const positionRef = useRef<Point>({ x: 0, y: 0 });
   const destinationRef = useRef<Point>({ x: 0, y: 0 });
   const cursorRef = useRef<Point | null>(null);
@@ -73,6 +80,7 @@ export default function RoamingMascot() {
   const lastCursorReactionRef = useRef(0);
   const followDeadlineRef = useRef(0);
   const celebrationTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
   const pointerOverRef = useRef(false);
   const menuOpenRef = useRef(false);
@@ -109,7 +117,7 @@ export default function RoamingMascot() {
           : [
               "Happy Birthday, Sharmila! Every photo in our collection is right below.",
               "You can drag me anywhere, tap me to wave, or change my outfit anytime!",
-              "Scroll down to explore all 36 album frames, or visit your letter and wish cake.",
+              "Scroll down to explore the album, or visit your letter and wish cake.",
             ];
 
   const introMessage =
@@ -143,23 +151,32 @@ export default function RoamingMascot() {
     setMenuOpen(false);
   }, [pathname]);
 
-  const bounds = useCallback(() => {
+  const measureBounds = useCallback(() => {
     const width = petRef.current?.offsetWidth || PET_WIDTH;
     const height = petRef.current?.offsetHeight || PET_HEIGHT;
+    const dock = petRef.current?.querySelector(".mascot-dock");
+    const dockWidth = dock instanceof HTMLElement ? dock.offsetWidth : width;
+    const dockOverflow = Math.max(0, (dockWidth - width) / 2);
+    const minX = EDGE_GAP + dockOverflow;
     const maxY = Math.max(EDGE_GAP, window.innerHeight - height - EDGE_GAP);
     const navigationBottom = document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0;
-    return {
-      maxX: Math.max(EDGE_GAP, window.innerWidth - width - EDGE_GAP),
+    const computed = {
+      minX,
+      maxX: Math.max(minX, window.innerWidth - width - minX),
       minY: Math.min(maxY, navigationBottom + EDGE_GAP),
       maxY,
     };
+    boundsCacheRef.current = computed;
+    return computed;
   }, []);
+
+  const bounds = useCallback(() => boundsCacheRef.current ?? measureBounds(), [measureBounds]);
 
   const clampPoint = useCallback(
     (point: Point): Point => {
       const limit = bounds();
       return {
-        x: Math.min(Math.max(point.x, EDGE_GAP), limit.maxX),
+        x: Math.min(Math.max(point.x, limit.minX), limit.maxX),
         y: Math.min(Math.max(point.y, limit.minY), limit.maxY),
       };
     },
@@ -171,6 +188,14 @@ export default function RoamingMascot() {
     const { x, y } = positionRef.current;
     petRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }, []);
+
+  useLayoutEffect(() => {
+    if (!initialPosition || !petRef.current) return;
+    measureBounds();
+    positionRef.current = clampPoint(positionRef.current);
+    destinationRef.current = clampPoint(destinationRef.current);
+    renderPosition();
+  }, [initialPosition, measureBounds, clampPoint, renderPosition]);
 
   useLayoutEffect(() => {
     if (messageText === null) return;
@@ -243,10 +268,21 @@ export default function RoamingMascot() {
   const triggerCelebrate = useCallback(() => {
     setCelebratingBurst(true);
     setState("jumping", 900);
-    if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+    if (celebrationTimerRef.current !== null) {
+      window.clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = null;
+    }
     celebrationTimerRef.current = window.setTimeout(() => {
+      celebrationTimerRef.current = null;
       setState("waving", 2_200);
-      window.setTimeout(() => setCelebratingBurst(false), 1_600);
+      burstTimerRef.current = window.setTimeout(() => {
+        burstTimerRef.current = null;
+        setCelebratingBurst(false);
+      }, 1_600);
     }, 900);
   }, [setState]);
 
@@ -255,7 +291,14 @@ export default function RoamingMascot() {
     window.addEventListener("mascot-celebrate", onCelebrate);
     return () => {
       window.removeEventListener("mascot-celebrate", onCelebrate);
-      if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+      if (celebrationTimerRef.current !== null) {
+        window.clearTimeout(celebrationTimerRef.current);
+        celebrationTimerRef.current = null;
+      }
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = null;
+      }
     };
   }, [triggerCelebrate]);
 
@@ -263,16 +306,22 @@ export default function RoamingMascot() {
     if (!mascot.enabled) return;
 
     lastActivityRef.current = Date.now();
-    const initial = clampPoint({
-      x: window.innerWidth - PET_WIDTH - 20,
-      y: window.innerHeight - PET_HEIGHT - 22,
-    });
+    const width = window.innerWidth < 640 ? 96 : PET_WIDTH;
+    const navBottom = document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0;
+    const initial = getInitialPetPosition(
+      window.innerWidth,
+      window.innerHeight,
+      width,
+      PET_HEIGHT,
+      navBottom,
+      EDGE_GAP,
+    );
     positionRef.current = initial;
     destinationRef.current = initial;
-    renderPosition();
-    setReady(true);
+    setInitialPosition(initial);
 
     const onResize = () => {
+      measureBounds();
       positionRef.current = clampPoint(positionRef.current);
       destinationRef.current = clampPoint(destinationRef.current);
       renderPosition();
@@ -448,7 +497,7 @@ export default function RoamingMascot() {
       window.removeEventListener("keydown", onActivity);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [mascot.enabled, clampPoint, chooseDestination, renderPosition, setState]);
+  }, [mascot.enabled, measureBounds, clampPoint, chooseDestination, renderPosition, setState]);
 
   const moveDraggedPet = useCallback(
     (clientX: number, clientY: number) => {
@@ -506,20 +555,31 @@ export default function RoamingMascot() {
   };
 
   const togglePetMenu = () => {
-    if (!menuOpen && petRef.current) {
-      const rect = petRef.current.getBoundingClientRect();
-      const menuWidth = 216;
-      const menuHeight = Math.min(380, Math.max(120, window.innerHeight - 16));
-      const gap = 10;
-      const availableLeft = rect.left >= menuWidth + gap;
-      const availableRight = window.innerWidth - rect.right >= menuWidth + gap;
-      const left = availableLeft
-        ? rect.left - menuWidth - gap
-        : availableRight
-          ? rect.right + gap
-          : Math.min(Math.max(rect.right + gap, gap), window.innerWidth - menuWidth - gap);
-      const top = Math.max(gap, Math.min(rect.top, window.innerHeight - menuHeight - gap));
-      setMenuPlacement({ left: left - rect.left, top: top - rect.top });
+    if (!menuOpen) {
+      setMessageText(null);
+      if (petRef.current) {
+        const petRect = petRef.current.getBoundingClientRect();
+        const dockRect = petRef.current.querySelector(".mascot-dock")?.getBoundingClientRect();
+        const left = dockRect ? Math.min(petRect.left, dockRect.left) : petRect.left;
+        const top = dockRect ? Math.min(petRect.top, dockRect.top) : petRect.top;
+        const right = dockRect ? Math.max(petRect.right, dockRect.right) : petRect.right;
+        const bottom = dockRect ? Math.max(petRect.bottom, dockRect.bottom) : petRect.bottom;
+        const unionRect = {
+          left,
+          top,
+          right,
+          bottom,
+          width: right - left,
+          height: bottom - top,
+        };
+        const placement = getPetMenuPlacement(unionRect, window.innerWidth, window.innerHeight);
+        setMenuPlacement({
+          ...placement,
+          left: unionRect.left + placement.left - petRect.left,
+          top: placement.top !== undefined ? unionRect.top + placement.top - petRect.top : undefined,
+          bottom: placement.bottom !== undefined ? placement.bottom + (petRect.bottom - unionRect.bottom) : undefined,
+        });
+      }
     }
     setMenuOpen((open) => !open);
   };
@@ -595,12 +655,12 @@ export default function RoamingMascot() {
       className={`pointer-events-none fixed inset-0 ${messageText !== null || menuOpen ? "z-[90]" : "z-[70]"}`}
       aria-label="Interactive birthday companion"
     >
-      {ready && (
+      {initialPosition && (
         <div
           ref={petRef}
           data-pet-root
           className="pointer-events-auto absolute left-0 top-0 w-[96px] sm:w-[112px] touch-none will-change-transform flex flex-col items-center"
-          style={{ transform: "translate3d(0, 0, 0)" }}
+          style={{ transform: `translate3d(${initialPosition.x}px, ${initialPosition.y}px, 0)` }}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") pointerOverRef.current = true;
           }}
@@ -608,33 +668,28 @@ export default function RoamingMascot() {
             if (event.pointerType === "mouse") pointerOverRef.current = false;
           }}
         >
-          <AnimatePresence>
-            {messageText !== null && (
-              <motion.div
-                ref={hintRef}
-                key={messageText}
-                initial={{ opacity: 0, y: 10, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                style={hintPlacement}
-                role="dialog"
-                aria-label="Nandhuuuu birthday note"
-                className="absolute z-30 w-60 max-w-[min(15rem,85vw)] rounded-xl border border-[#e5d3eb] bg-[#ffffff] p-3.5 text-left text-xs leading-5 text-[#2a1e2e] shadow-[0_16px_42px_rgba(42,30,46,.18)]"
+          {messageText !== null && (
+            <div
+              ref={hintRef}
+              key={messageText}
+              style={hintPlacement}
+              role="dialog"
+              aria-label="Nandhuuuu birthday note"
+              className="ks-panel-enter absolute z-30 w-60 max-w-[min(15rem,85vw)] rounded-xl border border-[#e5d3eb] bg-[#ffffff] p-3.5 text-left text-xs leading-5 text-[#2a1e2e] shadow-[0_16px_42px_rgba(42,30,46,.18)]"
+            >
+              <button
+                type="button"
+                data-pet-close
+                onClick={() => setMessageText(null)}
+                aria-label="Close note"
+                className="absolute right-2 top-2 rounded-full p-1 text-[#8b3d6f] hover:bg-[#f4ecf9]"
               >
-                <button
-                  type="button"
-                  data-pet-close
-                  onClick={() => setMessageText(null)}
-                  aria-label="Close note"
-                  className="absolute right-2 top-2 rounded-full p-1 text-[#8b3d6f] hover:bg-[#f4ecf9]"
-                >
-                  <X size={13} />
-                </button>
-                <p className="whitespace-pre-line pr-5">{messageText}</p>
-                <span className="mt-2 block text-[10px] font-bold text-[#8b3d6f]">Nandhuuuu · Tap again for more</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <X size={13} />
+              </button>
+              <p className="whitespace-pre-line pr-5">{messageText}</p>
+              <span className="mt-2 block text-[10px] font-bold text-[#8b3d6f]">Nandhuuuu · Tap again for more</span>
+            </div>
+          )}
 
           <button
             type="button"
@@ -660,7 +715,7 @@ export default function RoamingMascot() {
                 reducedMotion={Boolean(reducedMotion)}
                 travelling={travellingRef}
               />
-              <span className="pointer-events-none absolute -bottom-1 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-[50%] bg-[#5c366b]/20 blur-md" />
+              <span className="chibi-pet-shadow pointer-events-none absolute -bottom-1 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-[50%]" />
             </div>
           </button>
 
@@ -687,17 +742,19 @@ export default function RoamingMascot() {
             </button>
           </div>
 
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.div
-                data-pet-menu
-                role="menu"
-                style={menuPlacement}
-                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                className="pet-action-menu absolute z-30"
-              >
+          {menuOpen && (
+            <div
+              data-pet-menu
+              role="menu"
+              style={{
+                left: menuPlacement.left,
+                top: menuPlacement.top ?? "auto",
+                bottom: menuPlacement.bottom ?? "auto",
+                width: menuPlacement.width,
+                maxHeight: menuPlacement.maxHeight,
+              }}
+              className="pet-action-menu ks-panel-enter absolute z-30"
+            >
                 <div className="mb-2 flex items-center justify-between px-1">
                   <p className="text-[11px] font-extrabold text-[#8b3d6f]">Nandhuuuu&apos;s actions</p>
                   <button
@@ -755,9 +812,8 @@ export default function RoamingMascot() {
                     <span className="text-[10px] font-semibold text-[#63506b]">{currentOutfit.label} ▾</span>
                   </button>
                 )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
 
           {(cursorNear || celebratingBurst) && petState !== "dragging" && petState !== "sleeping" && (
             <span

@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 
 /**
- * Utility script to generate SHA-256 hashes for:
- * 1. BLOG_PIN_HASH (4-digit Reader PIN)
- * 2. BLOG_ADMIN_PASSWORD_HASH (Author Password)
+ * Utility script to generate SHA-256 hash for:
+ *   BLOG_PIN_HASH (single 4-digit Journal PIN)
  *
  * Usage:
- *   node scripts/generate-pin-hash.mjs <your-pin-or-password>
+ *   node scripts/generate-pin-hash.mjs <your-4-digit-pin>
  *
  * Example:
- *   node scripts/generate-pin-hash.mjs 1910
+ *   node scripts/generate-pin-hash.mjs <your-4-digit-pin>
  */
 
 import crypto from "crypto";
@@ -20,7 +19,7 @@ if (!input) {
   console.log("\n❌ Please provide a PIN or password to hash.");
   console.log("Usage: node scripts/generate-pin-hash.mjs <input>\n");
   console.log("Example:");
-  console.log("  node scripts/generate-pin-hash.mjs 1910\n");
+  console.log("  node scripts/generate-pin-hash.mjs <your-4-digit-pin>\n");
   process.exit(1);
 }
 
@@ -31,10 +30,5 @@ console.log("🔐 Generated SHA-256 Hash:");
 console.log("===========================================");
 console.log(hash);
 console.log("===========================================");
-if (input.length === 4 && /^\d+$/.test(input)) {
-  console.log(`Add to your .env / Vercel Environment Variables:`);
-  console.log(`BLOG_PIN_HASH=${hash}\n`);
-} else {
-  console.log(`Add to your .env / Vercel Environment Variables:`);
-  console.log(`BLOG_ADMIN_PASSWORD_HASH=${hash}\n`);
-}
+console.log(`Add to your .env / Vercel Environment Variables:`);
+console.log(`BLOG_PIN_HASH=${hash}\n`);

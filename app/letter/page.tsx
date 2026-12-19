@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import GardenLetter from "@/components/GardenLetter";
+
+export const metadata: Metadata = {
+    title: "Letter | Sharmila's day",
+};
 
 export default function LetterPage() {
     return (

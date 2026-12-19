@@ -3,7 +3,7 @@ import BlogAuthWrapper from "@/components/blog/BlogAuthWrapper";
 import GardenBlogFeed from "@/components/blog/GardenBlogFeed";
 
 export const metadata: Metadata = {
-  title: "Our Journal & Stories 📖 | Birthday Celebration",
+  title: "Journal | Sharmila's day",
   description: "A personal collection of thoughts, stories, and warm memories.",
 };
 

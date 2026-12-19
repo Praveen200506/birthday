@@ -2,7 +2,19 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Images, Plus, Search, Shuffle, Upload, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Images,
+  Pencil,
+  Plus,
+  Search,
+  Shuffle,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { needsUnoptimizedImage } from "@/lib/galleryImage";
 import KeepsakeDialog from "./KeepsakeDialog";
 
@@ -16,6 +28,15 @@ type Memory = {
 
 const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const DB_UNAVAILABLE_RE = /database|prisma|not configured/i;
+
+function sortMemories(items: Memory[], sort: "newest" | "oldest"): Memory[] {
+  return [...items].sort(
+    (a, b) =>
+      (sort === "newest" ? -1 : 1) *
+      (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+  );
+}
 
 export default function GardenMemoryGallery() {
   const [memories, setMemories] = useState<Memory[]>([]);
@@ -23,9 +44,18 @@ export default function GardenMemoryGallery() {
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [dbUnavailable, setDbUnavailable] = useState(false);
   const [reload, setReload] = useState(0);
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [isShuffled, setIsShuffled] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editCaption, setEditCaption] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [viewerError, setViewerError] = useState<string | null>(null);
   const [uploadStage, setUploadStage] = useState("Preparing…");
   const [showUploader, setShowUploader] = useState(false);
   const [title, setTitle] = useState("");
@@ -40,15 +70,37 @@ export default function GardenMemoryGallery() {
     let cancelled = false;
     fetch("/api/memories", { cache: "no-store" })
       .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Unable to load memories.");
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message =
+            typeof data?.message === "string" && data.message
+              ? data.message
+              : "Unable to load memories.";
+          const unavailable = response.status === 503 || DB_UNAVAILABLE_RE.test(message);
+          if (!cancelled) {
+            if (unavailable) {
+              setDbUnavailable(true);
+              setShowUploader(false);
+            }
+            setLoadError(message);
+          }
+          return;
+        }
         if (!cancelled) {
           setMemories(Array.isArray(data.memories) ? data.memories : []);
+          setDbUnavailable(false);
           setLoadError(null);
         }
       })
       .catch((cause) => {
-        if (!cancelled) setLoadError(cause instanceof Error ? cause.message : "Unable to load memories.");
+        if (!cancelled) {
+          const message = cause instanceof Error ? cause.message : "Unable to load memories.";
+          if (DB_UNAVAILABLE_RE.test(message)) {
+            setDbUnavailable(true);
+            setShowUploader(false);
+          }
+          setLoadError(message);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -60,9 +112,9 @@ export default function GardenMemoryGallery() {
 
   useEffect(() => {
     if (!isShuffled) {
-      setOrderedIds(memories.map((memory) => memory.id));
+      setOrderedIds(sortMemories(memories, sort).map((memory) => memory.id));
     }
-  }, [memories, isShuffled]);
+  }, [memories, isShuffled, sort]);
 
   useEffect(() => {
     if (!file) {
@@ -81,6 +133,119 @@ export default function GardenMemoryGallery() {
     setFile(null);
     setError(null);
   }, []);
+
+  const openMemory = (memory: Memory) => {
+    setSelectedMemory(memory);
+    setIsEditing(false);
+    setConfirmingDelete(false);
+    setViewerError(null);
+  };
+
+  const openMemoryForEdit = (memory: Memory) => {
+    setSelectedMemory(memory);
+    setEditTitle(memory.title);
+    setEditCaption(memory.caption);
+    setConfirmingDelete(false);
+    setViewerError(null);
+    setIsEditing(true);
+  };
+
+  const openMemoryForDelete = (memory: Memory) => {
+    setSelectedMemory(memory);
+    setIsEditing(false);
+    setViewerError(null);
+    setConfirmingDelete(true);
+  };
+
+  const closeViewer = useCallback(() => {
+    if (editSaving || deleting) return;
+    setSelectedMemory(null);
+    setIsEditing(false);
+    setConfirmingDelete(false);
+    setViewerError(null);
+  }, [editSaving, deleting]);
+
+  const startEdit = () => {
+    if (!selectedMemory) return;
+    setEditTitle(selectedMemory.title);
+    setEditCaption(selectedMemory.caption);
+    setConfirmingDelete(false);
+    setViewerError(null);
+    setIsEditing(true);
+  };
+
+  const saveEdit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedMemory || editSaving || deleting) return;
+
+    const nextTitle = editTitle.trim();
+    const nextCaption = editCaption.trim();
+    if (!nextTitle || nextTitle.length > 120) {
+      setViewerError("A title of 1–120 characters is required.");
+      return;
+    }
+    if (nextCaption.length > 500) {
+      setViewerError("The caption must be 500 characters or fewer.");
+      return;
+    }
+
+    setEditSaving(true);
+    setViewerError(null);
+    setNotice(null);
+
+    try {
+      const response = await fetch(`/api/memories/${encodeURIComponent(selectedMemory.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: nextTitle, caption: nextCaption }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success || !data.memory) {
+        throw new Error(data.message || "Could not update this memory.");
+      }
+
+      const updated = data.memory as Memory;
+      setMemories((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setSelectedMemory(updated);
+      setIsEditing(false);
+      setNotice("Memory updated.");
+    } catch (cause) {
+      setViewerError(cause instanceof Error ? cause.message : "Could not update this memory.");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const deleteMemory = async () => {
+    if (!selectedMemory || deleting || editSaving) return;
+
+    const targetId = selectedMemory.id;
+    setDeleting(true);
+    setViewerError(null);
+    setNotice(null);
+
+    try {
+      const response = await fetch(`/api/memories/${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Could not delete this memory.");
+      }
+
+      setMemories((current) => current.filter((item) => item.id !== targetId));
+      setOrderedIds((current) => current.filter((id) => id !== targetId));
+      setSelectedMemory(null);
+      setIsEditing(false);
+      setConfirmingDelete(false);
+      setViewerError(null);
+      setNotice("Memory deleted.");
+    } catch (cause) {
+      setViewerError(cause instanceof Error ? cause.message : "Could not delete this memory.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const uploadMemory = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -171,9 +336,9 @@ export default function GardenMemoryGallery() {
 
   const memoryById = new Map(memories.map((memory) => [memory.id, memory]));
   const ordered =
-    orderedIds.length > 0
+    isShuffled && orderedIds.length > 0
       ? orderedIds.map((id) => memoryById.get(id)).filter((memory): memory is Memory => Boolean(memory))
-      : memories;
+      : sortMemories(memories, sort);
 
   const query = search.trim().toLowerCase();
   const visibleMemories = ordered.filter(
@@ -182,7 +347,10 @@ export default function GardenMemoryGallery() {
   const selectedIndex = visibleMemories.findIndex((memory) => memory.id === selectedMemory?.id);
 
   function stepMemory(direction: number) {
-    if (!visibleMemories.length) return;
+    if (!visibleMemories.length || editSaving || deleting) return;
+    setIsEditing(false);
+    setConfirmingDelete(false);
+    setViewerError(null);
     setSelectedMemory(
       visibleMemories[(selectedIndex + direction + visibleMemories.length) % visibleMemories.length],
     );
@@ -208,41 +376,58 @@ export default function GardenMemoryGallery() {
 
           <div className="memory-experience__controls">
             {memories.length > 0 && (
-              <label className="keepsake-search">
-                <Search size={16} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Find a memory…"
-                  aria-label="Search memories"
-                />
-              </label>
+              <>
+                <label className="keepsake-search">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Find a memory…"
+                    aria-label="Search memories"
+                  />
+                </label>
+                <label className="keepsake-sort">
+                  Sort by{" "}
+                  <select
+                    value={sort}
+                    onChange={(event) => {
+                      setSort(event.target.value === "oldest" ? "oldest" : "newest");
+                      setIsShuffled(false);
+                    }}
+                  >
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                  </select>
+                </label>
+              </>
             )}
             {visibleMemories.length > 1 && (
               <button type="button" className="quiet-action" onClick={shuffle}>
                 <Shuffle size={15} /> Shuffle
               </button>
             )}
-            <button
-              type="button"
-              className="garden-button"
-              aria-expanded={showUploader}
-              aria-controls="memory-upload"
-              disabled={submitting}
-              onClick={() => {
-                setError(null);
-                setNotice(null);
-                setShowUploader((open) => !open);
-              }}
-            >
-              {showUploader ? <X size={16} /> : <Plus size={16} />}
-              {showUploader ? "Close" : "Add a memory"}
-            </button>
+            {!dbUnavailable && (
+              <button
+                type="button"
+                className="garden-button"
+                aria-expanded={showUploader}
+                aria-controls="memory-upload"
+                disabled={submitting}
+                onClick={() => {
+                  setError(null);
+                  setNotice(null);
+                  setShowUploader((open) => !open);
+                }}
+              >
+                {showUploader ? <X size={16} /> : <Plus size={16} />}
+                {showUploader ? "Close" : "Add a memory"}
+              </button>
+            )}
           </div>
         </div>
 
-        {showUploader && (
+        {showUploader && !dbUnavailable && (
           <form id="memory-upload" className="memory-uploader" onSubmit={uploadMemory}>
             <div className="memory-uploader__intro">
               <h2>Save a moment here.</h2>
@@ -253,7 +438,10 @@ export default function GardenMemoryGallery() {
                 Memory title
                 <input
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                    setError(null);
+                  }}
                   maxLength={120}
                   placeholder="A day to remember"
                   required
@@ -263,7 +451,10 @@ export default function GardenMemoryGallery() {
                 A little note
                 <textarea
                   value={caption}
-                  onChange={(event) => setCaption(event.target.value)}
+                  onChange={(event) => {
+                    setCaption(event.target.value);
+                    setError(null);
+                  }}
                   maxLength={500}
                   rows={3}
                   placeholder="What do you remember about this day?"
@@ -341,44 +532,67 @@ export default function GardenMemoryGallery() {
             <Images size={38} strokeWidth={1.4} aria-hidden="true" />
             <h2>This room is ready for its first photograph.</h2>
             <p>Add a moment worth remembering and it will stay saved here for future visits.</p>
-            <button type="button" className="garden-button" onClick={() => setShowUploader(true)}>
-              Add the first memory <ArrowUpRight size={17} />
-            </button>
+            {!dbUnavailable && (
+              <button type="button" className="garden-button" onClick={() => setShowUploader(true)}>
+                Add the first memory <ArrowUpRight size={17} />
+              </button>
+            )}
           </div>
         ) : (
           <div className="memory-experience__grid">
             {visibleMemories.map((memory) => (
-              <button
-                type="button"
-                key={memory.id}
-                className="memory-experience__card"
-                onClick={() => setSelectedMemory(memory)}
-                aria-label={"Open memory: " + memory.title}
-              >
-                <span className="memory-experience__image">
-                  <Image
-                    unoptimized={needsUnoptimizedImage(memory.imageUrl)}
-                    src={memory.imageUrl}
-                    alt={memory.caption || memory.title}
-                    width={960}
-                    height={1200}
-                    sizes="(max-width: 768px) 46vw, (max-width: 1100px) 32vw, 380px"
-                  />
-                </span>
-                <span className="memory-experience__card-bottom">
-                  <span>
-                    <strong>{memory.title}</strong>
-                    <small>
-                      {new Date(memory.createdAt).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </small>
+              <article key={memory.id} className="memory-experience__card">
+                <button
+                  type="button"
+                  className="memory-experience__card-open"
+                  onClick={() => openMemory(memory)}
+                  aria-label={"Open memory: " + memory.title}
+                >
+                  <span className="memory-experience__image">
+                    <Image
+                      unoptimized={needsUnoptimizedImage(memory.imageUrl)}
+                      src={memory.imageUrl}
+                      alt={memory.caption || memory.title}
+                      width={960}
+                      height={1200}
+                      sizes="(max-width: 768px) 46vw, (max-width: 1100px) 32vw, 380px"
+                    />
                   </span>
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </span>
-              </button>
+                  <span className="memory-experience__card-bottom">
+                    <span>
+                      <strong>{memory.title}</strong>
+                      <small>
+                        {new Date(memory.createdAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </small>
+                    </span>
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </span>
+                </button>
+                <div className="memory-experience__card-actions">
+                  <button
+                    type="button"
+                    className="memory-experience__card-action"
+                    onClick={() => openMemoryForEdit(memory)}
+                    aria-label={"Edit memory: " + memory.title}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="memory-experience__card-action"
+                    onClick={() => openMemoryForDelete(memory)}
+                    aria-label={"Delete memory: " + memory.title}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}
@@ -388,21 +602,35 @@ export default function GardenMemoryGallery() {
         <KeepsakeDialog
           className="memory-viewer"
           label={selectedMemory.title}
-          onClose={() => setSelectedMemory(null)}
+          onClose={closeViewer}
           onKeyDown={(event) => {
+            if (
+              isEditing ||
+              event.target instanceof HTMLInputElement ||
+              event.target instanceof HTMLTextAreaElement ||
+              event.target instanceof HTMLSelectElement
+            ) {
+              return;
+            }
             if (event.key === "ArrowLeft") stepMemory(-1);
             if (event.key === "ArrowRight") stepMemory(1);
           }}
         >
           <button
             type="button"
-            onClick={() => setSelectedMemory(null)}
+            onClick={closeViewer}
             className="memory-viewer__close"
+            disabled={editSaving || deleting}
             aria-label="Close memory"
           >
             <X size={20} />
           </button>
-          <div className="memory-viewer__content" onClick={(event) => event.stopPropagation()}>
+          <div
+            className={
+              "memory-viewer__content" + (isEditing ? " memory-viewer__content--editing" : "")
+            }
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="memory-viewer__image">
               <Image
                 unoptimized={needsUnoptimizedImage(selectedMemory.imageUrl)}
@@ -412,13 +640,121 @@ export default function GardenMemoryGallery() {
                 sizes="90vw"
               />
             </div>
-            <h2>{selectedMemory.title}</h2>
-            {selectedMemory.caption && <p>{selectedMemory.caption}</p>}
+            {isEditing ? (
+              <form className="memory-viewer__edit" onSubmit={saveEdit}>
+                <label>
+                  Memory title
+                  <input
+                    value={editTitle}
+                    onChange={(event) => {
+                      setEditTitle(event.target.value);
+                      setViewerError(null);
+                    }}
+                    maxLength={120}
+                    required
+                  />
+                </label>
+                <label>
+                  A little note
+                  <textarea
+                    value={editCaption}
+                    onChange={(event) => {
+                      setEditCaption(event.target.value);
+                      setViewerError(null);
+                    }}
+                    maxLength={500}
+                    rows={3}
+                  />
+                </label>
+                {viewerError && (
+                  <p className="memory-viewer__error" role="alert">
+                    {viewerError}
+                  </p>
+                )}
+                <div className="memory-viewer__edit-actions">
+                  <button
+                    type="button"
+                    className="quiet-action"
+                    disabled={editSaving}
+                    onClick={() => {
+                      setIsEditing(false);
+                      setViewerError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="garden-button" disabled={editSaving}>
+                    {editSaving ? "Saving…" : "Save changes"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <h2>{selectedMemory.title}</h2>
+                {selectedMemory.caption && <p>{selectedMemory.caption}</p>}
+                {viewerError && (
+                  <p className="memory-viewer__error" role="alert">
+                    {viewerError}
+                  </p>
+                )}
+                <div className="memory-viewer__admin">
+                  {confirmingDelete ? (
+                    <>
+                      <span className="memory-viewer__confirm-text">
+                        Delete this memory permanently?
+                      </span>
+                      <button
+                        type="button"
+                        className="memory-viewer__action memory-viewer__action--confirm"
+                        disabled={deleting}
+                        onClick={deleteMemory}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        {deleting ? "Deleting…" : "Confirm delete"}
+                      </button>
+                      <button
+                        type="button"
+                        className="memory-viewer__action"
+                        disabled={deleting}
+                        onClick={() => {
+                          setConfirmingDelete(false);
+                          setViewerError(null);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="memory-viewer__action"
+                        onClick={startEdit}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="memory-viewer__action"
+                        onClick={() => {
+                          setConfirmingDelete(true);
+                          setViewerError(null);
+                        }}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
             <div className="memory-viewer__controls">
               <button
                 type="button"
                 onClick={() => stepMemory(-1)}
-                disabled={visibleMemories.length < 2}
+                disabled={visibleMemories.length < 2 || editSaving || deleting}
                 aria-label="Previous memory"
               >
                 <ChevronLeft size={21} />
@@ -429,7 +765,7 @@ export default function GardenMemoryGallery() {
               <button
                 type="button"
                 onClick={() => stepMemory(1)}
-                disabled={visibleMemories.length < 2}
+                disabled={visibleMemories.length < 2 || editSaving || deleting}
                 aria-label="Next memory"
               >
                 <ChevronRight size={21} />

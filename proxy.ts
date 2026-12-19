@@ -12,7 +12,10 @@ export function proxy(req: NextRequest) {
     }
     const url = req.nextUrl.clone();
     url.pathname = "/unlock";
-    url.search = "";
+    url.search =
+      req.nextUrl.pathname === "/" && req.nextUrl.search === ""
+        ? ""
+        : "?next=" + encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search);
     const response = NextResponse.redirect(url);
     response.headers.set("Cache-Control", "private, no-store");
     return response;

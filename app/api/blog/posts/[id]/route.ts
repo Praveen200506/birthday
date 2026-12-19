@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma, isDatabaseConfigured, withDbTimeout } from "@/lib/db";
 import {
-  verifyBlogAdminSession,
   verifyBlogReaderSession,
-  BLOG_ADMIN_SESSION_COOKIE,
   BLOG_SESSION_COOKIE,
 } from "@/lib/blogAuth";
+import { sameOrigin } from "@/lib/requestSecurity";
 import { calculateReadingTime, slugify, sanitizeHtml } from "@/lib/blogUtils";
 
 // GET /api/blog/posts/[id] - Fetch single post by ID or Slug
@@ -17,14 +16,9 @@ export async function GET(
   const { id } = await context.params;
 
   const readerToken = req.cookies.get(BLOG_SESSION_COOKIE)?.value;
-  const adminToken = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
-
-  const isReader = verifyBlogReaderSession(readerToken);
-  const isAdmin = verifyBlogAdminSession(adminToken);
-
-  if (!isReader && !isAdmin) {
+  if (!verifyBlogReaderSession(readerToken)) {
     return NextResponse.json(
-      { success: false, message: "Blog authentication required.", locked: true },
+      { success: false, message: "Journal PIN authentication required.", locked: true },
       { status: 401 }
     );
   }
@@ -53,14 +47,6 @@ export async function GET(
       );
     }
 
-    // If post is not published and viewer is not admin, deny access
-    if (!post.published && !isAdmin) {
-      return NextResponse.json(
-        { success: false, message: "Post not found or still a draft." },
-        { status: 404 }
-      );
-    }
-
     return NextResponse.json({ success: true, post });
   } catch (error) {
     console.error("Error fetching post:", error);
@@ -71,18 +57,24 @@ export async function GET(
   }
 }
 
-// PUT /api/blog/posts/[id] - Update post (Admin only)
+// PUT /api/blog/posts/[id] - Update post (requires journal PIN session)
 export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const adminToken = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
-
-  if (!verifyBlogAdminSession(adminToken)) {
+  if (!sameOrigin(req.headers)) {
     return NextResponse.json(
-      { success: false, message: "Unauthorized. Author privileges required." },
+      { success: false, message: "Manage journal stories from this website only." },
       { status: 403 }
+    );
+  }
+
+  const readerToken = req.cookies.get(BLOG_SESSION_COOKIE)?.value;
+  if (!verifyBlogReaderSession(readerToken)) {
+    return NextResponse.json(
+      { success: false, message: "Journal PIN authentication required.", locked: true },
+      { status: 401 }
     );
   }
 
@@ -133,22 +125,34 @@ export async function PUT(
     if (category !== undefined) updateData.category = category.trim();
     if (published !== undefined) updateData.published = Boolean(published);
 
-    if (customSlug && customSlug !== existing.slug) {
+    if (
+      typeof customSlug === "string" &&
+      customSlug.trim().length > 0 &&
+      customSlug.trim() !== existing.slug
+    ) {
       const formattedSlug = slugify(customSlug);
-      // Check if unique
-      const slugConflict = await withDbTimeout(
-        prisma.blogPost.findUnique({
-          where: { slug: formattedSlug },
-        }),
-        6000
-      );
-      if (slugConflict && slugConflict.id !== id) {
+      if (!formattedSlug || !/[a-z0-9]/i.test(formattedSlug)) {
         return NextResponse.json(
-          { success: false, message: "Slug already exists. Please choose another." },
+          { success: false, message: "Custom slug must include letters or numbers." },
           { status: 400 }
         );
       }
-      updateData.slug = formattedSlug;
+      if (formattedSlug !== existing.slug) {
+        // Check if unique
+        const slugConflict = await withDbTimeout(
+          prisma.blogPost.findUnique({
+            where: { slug: formattedSlug },
+          }),
+          6000
+        );
+        if (slugConflict && slugConflict.id !== id) {
+          return NextResponse.json(
+            { success: false, message: "Slug already exists. Please choose another." },
+            { status: 400 }
+          );
+        }
+        updateData.slug = formattedSlug;
+      }
     }
 
     const updatedPost = await withDbTimeout(
@@ -181,18 +185,24 @@ export async function PUT(
   }
 }
 
-// DELETE /api/blog/posts/[id] - Delete post (Admin only)
+// DELETE /api/blog/posts/[id] - Delete post (requires journal PIN session)
 export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const adminToken = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
-
-  if (!verifyBlogAdminSession(adminToken)) {
+  if (!sameOrigin(req.headers)) {
     return NextResponse.json(
-      { success: false, message: "Unauthorized. Author privileges required." },
+      { success: false, message: "Manage journal stories from this website only." },
       { status: 403 }
+    );
+  }
+
+  const readerToken = req.cookies.get(BLOG_SESSION_COOKIE)?.value;
+  if (!verifyBlogReaderSession(readerToken)) {
+    return NextResponse.json(
+      { success: false, message: "Journal PIN authentication required.", locked: true },
+      { status: 401 }
     );
   }
 

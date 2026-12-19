@@ -1,7 +1,6 @@
 import crypto from "crypto";
 
 const BLOG_SESSION_COOKIE = "blog_session";
-const BLOG_ADMIN_SESSION_COOKIE = "blog_admin_session";
 
 // In-memory rate limiting for security
 interface RateLimitEntry {
@@ -70,21 +69,6 @@ export const verifyBlogPin = (pin: string): boolean => {
 };
 
 /**
- * Verify Author/Admin Password against server environment variable
- */
-export const verifyAdminPassword = (password: string): boolean => {
-  if (!password || password.trim().length === 0) return false;
-
-  const expectedHash = process.env.BLOG_ADMIN_PASSWORD_HASH;
-  if (expectedHash && expectedHash.trim().length > 0) {
-    const inputHash = hashSecret(password);
-    return safeCompare(inputHash, expectedHash.trim());
-  }
-
-  return false;
-};
-
-/**
  * Create a cryptographically signed session token
  */
 const createSignedToken = (payload: object, secret: string, expiresInMs: number): string => {
@@ -101,7 +85,7 @@ const createSignedToken = (payload: object, secret: string, expiresInMs: number)
 /**
  * Verify and decode a cryptographically signed session token
  */
-const verifySignedToken = (token: string, secret: string, role: "reader" | "admin"): boolean => {
+const verifySignedToken = (token: string, secret: string, role: "reader"): boolean => {
   if (!token || !token.includes(".")) return false;
   const parts = token.split(".");
   if (parts.length !== 2 || token.length > 2048) return false;
@@ -148,22 +132,4 @@ export const verifyBlogReaderSession = (token?: string | null): boolean => {
   return Boolean(secret && secret.length >= 32 && verifySignedToken(token, secret, "reader"));
 };
 
-/**
- * Admin session utilities
- */
-export const getBlogAdminSessionToken = (): string => {
-  const secret = process.env.BLOG_ADMIN_SESSION_SECRET?.trim();
-  if (!secret || secret.length < 32) {
-    throw new Error("BLOG_ADMIN_SESSION_SECRET must be configured with at least 32 characters.");
-  }
-  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-  return createSignedToken({ role: "admin" }, secret, ONE_DAY_MS);
-};
-
-export const verifyBlogAdminSession = (token?: string | null): boolean => {
-  if (!token) return false;
-  const secret = process.env.BLOG_ADMIN_SESSION_SECRET?.trim();
-  return Boolean(secret && secret.length >= 32 && verifySignedToken(token, secret, "admin"));
-};
-
-export { BLOG_SESSION_COOKIE, BLOG_ADMIN_SESSION_COOKIE };
+export { BLOG_SESSION_COOKIE };
