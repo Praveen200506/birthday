@@ -219,6 +219,7 @@ export default function BirthdayHome({ photos }: Props) {
           </button>
           <p className="garden-lightbox__meta" aria-live="polite">
             {activePhoto.title}
+            <span className="garden-lightbox__sep" aria-hidden="true"> · </span>
             <span>
               {selectedPhoto + 1} / {allPhotos.length}
             </span>

@@ -672,6 +672,9 @@
   max-height: none;
   overflow: auto;
 }
+.keepsake-dialog:focus {
+  outline: none;
+}
 .keepsake-dialog::backdrop {
   background: color-mix(in srgb, var(--ks-deep) 92%, transparent);
 }
@@ -740,7 +743,9 @@
 }
 .garden-lightbox__meta span {
   color: var(--ks-deepmuted);
-  margin-left: 10px;
+}
+.garden-lightbox__sep {
+  margin-inline: 4px;
 }
 
 /* Centered Transparent Glass Lock Screen over Visible Blurred Hero Backdrop */
@@ -1290,6 +1295,14 @@
   perspective: 900px;
   transition: width 0.65s, height 0.65s, opacity 0.35s 0.45s, visibility 0s 0.8s;
 }
+.letter-experience__fold:focus {
+  outline: none;
+}
+.letter-experience__fold:focus-visible {
+  outline: 2px solid var(--ks-accent);
+  outline-offset: 6px;
+  border-radius: 10px;
+}
 .letter-experience--horizontal .letter-experience__fold {
   animation: letter-extract 0.7s ease-out both;
 }
@@ -1787,6 +1800,19 @@
 .keepsake-finale {
   background: var(--ks-deep);
   color: var(--ks-deeptext);
+}
+.keepsake-finale[open] {
+  display: grid;
+  place-items: center;
+}
+.keepsake-finale::backdrop {
+  background: var(--ks-deep);
+}
+.wish-modal,
+.garden-lightbox,
+.memory-viewer,
+.keepsake-finale {
+  overflow: hidden;
 }
 .keepsake-finale__accent {
   color: var(--ks-finalaccent);

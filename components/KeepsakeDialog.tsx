@@ -12,6 +12,7 @@ export default function KeepsakeDialog({ children, className, label, onClose, on
     const previous = document.activeElement;
     const overflow = document.body.style.overflow;
     element.showModal();
+    element.focus({ preventScroll: true });
     document.body.style.overflow = "hidden";
     return () => {
       element.close();
@@ -20,7 +21,7 @@ export default function KeepsakeDialog({ children, className, label, onClose, on
     };
   }, []);
   return (
-    <dialog ref={dialog} className={className + " keepsake-dialog"} aria-label={label}
+    <dialog ref={dialog} tabIndex={-1} className={className + " keepsake-dialog"} aria-label={label}
       onCancel={event => { event.preventDefault(); onClose(); }}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       onKeyDown={onKeyDown}>
