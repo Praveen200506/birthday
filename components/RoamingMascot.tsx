@@ -8,6 +8,7 @@ import { Sparkles, X, ChevronDown, Shirt } from "lucide-react";
 import CompanionSprite from "./CompanionSprite";
 import { useCompanionWardrobe } from "./CompanionWardrobe";
 import { getMascotOutfit } from "@/lib/mascotWardrobe";
+import { getInitialPetPosition, getPetMenuPlacement, type PetMenuPlacement } from "@/lib/mascotLayout";
 import type { PetState } from "@/lib/mascotAnimation";
 
 type Point = { x: number; y: number };
@@ -44,7 +45,12 @@ export default function RoamingMascot() {
   const [messageIndex, setMessageIndex] = useState(0);
   const [hintPlacement, setHintPlacement] = useState({ left: 0, top: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPlacement, setMenuPlacement] = useState({ left: 0, top: 0 });
+  const [menuPlacement, setMenuPlacement] = useState<PetMenuPlacement>({
+    left: 0,
+    top: 0,
+    width: 216,
+    maxHeight: 380,
+  });
   const [roamingPaused, setRoamingPaused] = useState(false);
   const [celebratingBurst, setCelebratingBurst] = useState(false);
   const introShownRef = useRef(false);
@@ -52,7 +58,7 @@ export default function RoamingMascot() {
   const [petMotion, setPetMotion] = useState<{ state: PetState; version: number }>({ state: "idle", version: 0 });
   const petState = petMotion.state;
   const [facingLeft, setFacingLeft] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [initialPosition, setInitialPosition] = useState<Point | null>(null);
   const [dragging, setDragging] = useState(false);
   const [cursorNear, setCursorNear] = useState(false);
 
@@ -73,6 +79,7 @@ export default function RoamingMascot() {
   const lastCursorReactionRef = useRef(0);
   const followDeadlineRef = useRef(0);
   const celebrationTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
   const pointerOverRef = useRef(false);
   const menuOpenRef = useRef(false);
@@ -109,7 +116,7 @@ export default function RoamingMascot() {
           : [
               "Happy Birthday, Sharmila! Every photo in our collection is right below.",
               "You can drag me anywhere, tap me to wave, or change my outfit anytime!",
-              "Scroll down to explore all 36 album frames, or visit your letter and wish cake.",
+              "Scroll down to explore the album, or visit your letter and wish cake.",
             ];
 
   const introMessage =
@@ -146,10 +153,15 @@ export default function RoamingMascot() {
   const bounds = useCallback(() => {
     const width = petRef.current?.offsetWidth || PET_WIDTH;
     const height = petRef.current?.offsetHeight || PET_HEIGHT;
+    const dock = petRef.current?.querySelector(".mascot-dock");
+    const dockWidth = dock instanceof HTMLElement ? dock.offsetWidth : width;
+    const dockOverflow = Math.max(0, (dockWidth - width) / 2);
+    const minX = EDGE_GAP + dockOverflow;
     const maxY = Math.max(EDGE_GAP, window.innerHeight - height - EDGE_GAP);
     const navigationBottom = document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0;
     return {
-      maxX: Math.max(EDGE_GAP, window.innerWidth - width - EDGE_GAP),
+      minX,
+      maxX: Math.max(minX, window.innerWidth - width - minX),
       minY: Math.min(maxY, navigationBottom + EDGE_GAP),
       maxY,
     };
@@ -159,7 +171,7 @@ export default function RoamingMascot() {
     (point: Point): Point => {
       const limit = bounds();
       return {
-        x: Math.min(Math.max(point.x, EDGE_GAP), limit.maxX),
+        x: Math.min(Math.max(point.x, limit.minX), limit.maxX),
         y: Math.min(Math.max(point.y, limit.minY), limit.maxY),
       };
     },
@@ -171,6 +183,13 @@ export default function RoamingMascot() {
     const { x, y } = positionRef.current;
     petRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }, []);
+
+  useLayoutEffect(() => {
+    if (!initialPosition || !petRef.current) return;
+    positionRef.current = clampPoint(positionRef.current);
+    destinationRef.current = clampPoint(destinationRef.current);
+    renderPosition();
+  }, [initialPosition, clampPoint, renderPosition]);
 
   useLayoutEffect(() => {
     if (messageText === null) return;
@@ -243,10 +262,21 @@ export default function RoamingMascot() {
   const triggerCelebrate = useCallback(() => {
     setCelebratingBurst(true);
     setState("jumping", 900);
-    if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+    if (celebrationTimerRef.current !== null) {
+      window.clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = null;
+    }
     celebrationTimerRef.current = window.setTimeout(() => {
+      celebrationTimerRef.current = null;
       setState("waving", 2_200);
-      window.setTimeout(() => setCelebratingBurst(false), 1_600);
+      burstTimerRef.current = window.setTimeout(() => {
+        burstTimerRef.current = null;
+        setCelebratingBurst(false);
+      }, 1_600);
     }, 900);
   }, [setState]);
 
@@ -255,7 +285,14 @@ export default function RoamingMascot() {
     window.addEventListener("mascot-celebrate", onCelebrate);
     return () => {
       window.removeEventListener("mascot-celebrate", onCelebrate);
-      if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+      if (celebrationTimerRef.current !== null) {
+        window.clearTimeout(celebrationTimerRef.current);
+        celebrationTimerRef.current = null;
+      }
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = null;
+      }
     };
   }, [triggerCelebrate]);
 
@@ -263,14 +300,19 @@ export default function RoamingMascot() {
     if (!mascot.enabled) return;
 
     lastActivityRef.current = Date.now();
-    const initial = clampPoint({
-      x: window.innerWidth - PET_WIDTH - 20,
-      y: window.innerHeight - PET_HEIGHT - 22,
-    });
+    const width = window.innerWidth < 640 ? 96 : PET_WIDTH;
+    const navBottom = document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0;
+    const initial = getInitialPetPosition(
+      window.innerWidth,
+      window.innerHeight,
+      width,
+      PET_HEIGHT,
+      navBottom,
+      EDGE_GAP,
+    );
     positionRef.current = initial;
     destinationRef.current = initial;
-    renderPosition();
-    setReady(true);
+    setInitialPosition(initial);
 
     const onResize = () => {
       positionRef.current = clampPoint(positionRef.current);
@@ -506,20 +548,31 @@ export default function RoamingMascot() {
   };
 
   const togglePetMenu = () => {
-    if (!menuOpen && petRef.current) {
-      const rect = petRef.current.getBoundingClientRect();
-      const menuWidth = 216;
-      const menuHeight = Math.min(380, Math.max(120, window.innerHeight - 16));
-      const gap = 10;
-      const availableLeft = rect.left >= menuWidth + gap;
-      const availableRight = window.innerWidth - rect.right >= menuWidth + gap;
-      const left = availableLeft
-        ? rect.left - menuWidth - gap
-        : availableRight
-          ? rect.right + gap
-          : Math.min(Math.max(rect.right + gap, gap), window.innerWidth - menuWidth - gap);
-      const top = Math.max(gap, Math.min(rect.top, window.innerHeight - menuHeight - gap));
-      setMenuPlacement({ left: left - rect.left, top: top - rect.top });
+    if (!menuOpen) {
+      setMessageText(null);
+      if (petRef.current) {
+        const petRect = petRef.current.getBoundingClientRect();
+        const dockRect = petRef.current.querySelector(".mascot-dock")?.getBoundingClientRect();
+        const left = dockRect ? Math.min(petRect.left, dockRect.left) : petRect.left;
+        const top = dockRect ? Math.min(petRect.top, dockRect.top) : petRect.top;
+        const right = dockRect ? Math.max(petRect.right, dockRect.right) : petRect.right;
+        const bottom = dockRect ? Math.max(petRect.bottom, dockRect.bottom) : petRect.bottom;
+        const unionRect = {
+          left,
+          top,
+          right,
+          bottom,
+          width: right - left,
+          height: bottom - top,
+        };
+        const placement = getPetMenuPlacement(unionRect, window.innerWidth, window.innerHeight);
+        setMenuPlacement({
+          ...placement,
+          left: unionRect.left + placement.left - petRect.left,
+          top: placement.top !== undefined ? unionRect.top + placement.top - petRect.top : undefined,
+          bottom: placement.bottom !== undefined ? placement.bottom + (petRect.bottom - unionRect.bottom) : undefined,
+        });
+      }
     }
     setMenuOpen((open) => !open);
   };
@@ -595,12 +648,12 @@ export default function RoamingMascot() {
       className={`pointer-events-none fixed inset-0 ${messageText !== null || menuOpen ? "z-[90]" : "z-[70]"}`}
       aria-label="Interactive birthday companion"
     >
-      {ready && (
+      {initialPosition && (
         <div
           ref={petRef}
           data-pet-root
           className="pointer-events-auto absolute left-0 top-0 w-[96px] sm:w-[112px] touch-none will-change-transform flex flex-col items-center"
-          style={{ transform: "translate3d(0, 0, 0)" }}
+          style={{ transform: `translate3d(${initialPosition.x}px, ${initialPosition.y}px, 0)` }}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") pointerOverRef.current = true;
           }}
@@ -692,7 +745,13 @@ export default function RoamingMascot() {
               <motion.div
                 data-pet-menu
                 role="menu"
-                style={menuPlacement}
+                style={{
+                  left: menuPlacement.left,
+                  top: menuPlacement.top ?? "auto",
+                  bottom: menuPlacement.bottom ?? "auto",
+                  width: menuPlacement.width,
+                  maxHeight: menuPlacement.maxHeight,
+                }}
                 initial={{ opacity: 0, y: 8, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 6, scale: 0.96 }}
