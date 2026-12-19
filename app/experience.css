@@ -1576,14 +1576,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: 34px;
+  padding-bottom: 48px;
 }
 .wish-cake__candles {
   z-index: 5;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(14px, 2.5vw, 28px);
+  gap: clamp(0px, 1vw, 12px);
   margin-bottom: -2px;
 }
 .wish-cake__candle {
@@ -1592,7 +1592,8 @@
   align-items: center;
   flex-direction: column;
   justify-content: flex-end;
-  width: 28px;
+  width: 44px;
+  min-width: 44px;
   height: 108px;
 }
 .wish-cake__wax {
@@ -1615,7 +1616,7 @@
 .wish-cake__flame {
   position: absolute;
   bottom: 84px;
-  left: 7px;
+  left: 15px;
   width: 14px;
   height: 26px;
   border-radius: 55% 55% 50% 50%;
@@ -1698,7 +1699,7 @@
 }
 .wish-cake__count {
   position: absolute;
-  bottom: 0;
+  bottom: 10px;
   color: var(--ks-deepmuted);
   font-size: 13px;
   font-weight: 700;
@@ -2493,6 +2494,22 @@
   }
 }
 
+@media (max-width: 900px) {
+  .wish-cake__top,
+  .wish-cake__icing {
+    width: 64%;
+  }
+  .wish-cake__body {
+    width: 76%;
+  }
+  .wish-cake__base {
+    width: 86%;
+  }
+  .wish-cake__plate {
+    width: 94%;
+  }
+}
+
 @media (max-width: 768px) {
   .site-nav__brand-small {
     display: none;
@@ -2563,9 +2580,6 @@
   .wish-experience__stage {
     min-height: 380px;
   }
-  .wish-cake {
-    transform: scale(0.86);
-  }
   .journal-card--featured {
     grid-template-columns: 1fr;
   }
@@ -2605,6 +2619,22 @@
   }
   .memory-experience__grid {
     columns: 1;
+  }
+  .wish-cake__candles {
+    gap: 0;
+  }
+  .wish-cake__top,
+  .wish-cake__icing {
+    width: 74%;
+  }
+  .wish-cake__body {
+    width: 84%;
+  }
+  .wish-cake__base {
+    width: 92%;
+  }
+  .wish-cake__plate {
+    width: 100%;
   }
   .companion-wardrobe__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
