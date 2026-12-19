@@ -133,22 +133,34 @@ export async function PUT(
     if (category !== undefined) updateData.category = category.trim();
     if (published !== undefined) updateData.published = Boolean(published);
 
-    if (customSlug && customSlug !== existing.slug) {
+    if (
+      typeof customSlug === "string" &&
+      customSlug.trim().length > 0 &&
+      customSlug.trim() !== existing.slug
+    ) {
       const formattedSlug = slugify(customSlug);
-      // Check if unique
-      const slugConflict = await withDbTimeout(
-        prisma.blogPost.findUnique({
-          where: { slug: formattedSlug },
-        }),
-        6000
-      );
-      if (slugConflict && slugConflict.id !== id) {
+      if (!formattedSlug || !/[a-z0-9]/i.test(formattedSlug)) {
         return NextResponse.json(
-          { success: false, message: "Slug already exists. Please choose another." },
+          { success: false, message: "Custom slug must include letters or numbers." },
           { status: 400 }
         );
       }
-      updateData.slug = formattedSlug;
+      if (formattedSlug !== existing.slug) {
+        // Check if unique
+        const slugConflict = await withDbTimeout(
+          prisma.blogPost.findUnique({
+            where: { slug: formattedSlug },
+          }),
+          6000
+        );
+        if (slugConflict && slugConflict.id !== id) {
+          return NextResponse.json(
+            { success: false, message: "Slug already exists. Please choose another." },
+            { status: 400 }
+          );
+        }
+        updateData.slug = formattedSlug;
+      }
     }
 
     const updatedPost = await withDbTimeout(
