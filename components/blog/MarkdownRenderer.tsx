@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { isSafeMarkdownHref } from "@/lib/markdownUrl";
 
 interface MarkdownRendererProps {
   content: string;
@@ -150,17 +151,21 @@ function renderInline(text: string): React.ReactNode[] {
       const linkText = earliest.match[2];
       const href = earliest.match[3];
       if (before) parts.push(<span key={keyIndex++}>{before}</span>);
-      parts.push(
-        <a
-          key={keyIndex++}
-          href={href}
-          target={href.startsWith("http") ? "_blank" : undefined}
-          rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-          className="text-mypink underline underline-offset-2 hover:text-pink-600 font-medium"
-        >
-          {linkText}
-        </a>
-      );
+      if (isSafeMarkdownHref(href)) {
+        parts.push(
+          <a
+            key={keyIndex++}
+            href={href}
+            target={href.startsWith("http") ? "_blank" : undefined}
+            rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+            className="text-mypink underline underline-offset-2 hover:text-pink-600 font-medium"
+          >
+            {linkText}
+          </a>
+        );
+      } else {
+        parts.push(<span key={keyIndex++}>[{linkText}]({href})</span>);
+      }
       remaining = remaining.slice(before.length + linkText.length + href.length + 4);
     } else if (earliest.type === "italic") {
       const before = earliest.match[1];

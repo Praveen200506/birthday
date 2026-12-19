@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { birthdayConfig } from "@/data/birthdayConfig";
+import { getSafeRedirectPath } from "@/lib/requestSecurity";
 
 export default function GardenLockScreen() {
   const [code, setCode] = useState("");
@@ -25,7 +26,8 @@ export default function GardenLockScreen() {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Unable to unlock.");
       setUnlocked(true);
-      window.setTimeout(() => window.location.replace("/"), 500);
+      const next = new URLSearchParams(window.location.search).get("next");
+      window.setTimeout(() => window.location.replace(getSafeRedirectPath(next)), 500);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to unlock. Try again.");
       setCode("");

@@ -6,6 +6,7 @@ import {
   BLOG_ADMIN_SESSION_COOKIE,
   checkRateLimit,
 } from "@/lib/blogAuth";
+import { getClientIp, sameOrigin } from "@/lib/requestSecurity";
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get(BLOG_ADMIN_SESSION_COOKIE)?.value;
@@ -14,6 +15,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!sameOrigin(req.headers)) {
+    return NextResponse.json(
+      { success: false, message: "Invalid request origin." },
+      { status: 403 }
+    );
+  }
+
   if (
     !process.env.BLOG_ADMIN_PASSWORD_HASH?.trim() ||
     (process.env.BLOG_ADMIN_SESSION_SECRET?.trim().length || 0) < 32
@@ -24,7 +32,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ip = req.headers.get("x-forwarded-for") || "local";
+  const ip = getClientIp(req.headers);
   const { allowed, remaining } = checkRateLimit(`admin_${ip}`, 5, 60000);
 
   if (!allowed) {
@@ -59,7 +67,7 @@ export async function POST(req: NextRequest) {
     response.cookies.set(BLOG_ADMIN_SESSION_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: "strict",
       maxAge: 24 * 60 * 60, // 24 hours
       path: "/",
     });
@@ -74,8 +82,20 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  if (!sameOrigin(req.headers)) {
+    return NextResponse.json(
+      { success: false, message: "Invalid request origin." },
+      { status: 403 }
+    );
+  }
   const response = NextResponse.json({ success: true, message: "Logged out" });
-  response.cookies.delete(BLOG_ADMIN_SESSION_COOKIE);
+  response.cookies.set(BLOG_ADMIN_SESSION_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 0,
+  });
   return response;
 }
